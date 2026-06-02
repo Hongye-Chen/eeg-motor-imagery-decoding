@@ -1,0 +1,19 @@
+# Conda environment spec for the EEG Motor Imagery BCI decoding project.
+#
+# One-shot create:
+#     conda env create -f environment.yml
+#
+# NOTE on CUDA PyTorch (recommended on this machine: 2x RTX 4090, driver CUDA 12.6):
+#   `conda env create` / plain `pip install torch` installs the CPU build on Windows.
+#   For the GPU build, install torch from the PyTorch CUDA index BEFORE running the
+#   pip section, or afterwards reinstall:
+#       pip install torch --index-url https://download.pytorch.org/whl/cu126
+#   See README.md.
+name: BCI
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r requirements.txt

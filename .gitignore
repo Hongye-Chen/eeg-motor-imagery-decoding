@@ -1,0 +1,81 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# ===== Local virtual environments =====
+.venv/
+venv/
+env/
+ENV/
+
+# ===== OS / editor =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# ===== Raw EEG data & datasets (DO NOT COMMIT) =====
+data/
+datasets/
+raw_data/
+*.gdf
+*.edf
+*.bdf
+*.set
+*.fdt
+*.vhdr
+*.vmrk
+*.eeg
+*.mat
+# allow folder placeholders / docs if you add them
+!data/.gitkeep
+!data/README.md
+
+# ===== MNE / MOABB download cache =====
+mne_data/
+.mne/
+*.fif
+*.fif.gz
+
+# ===== Model checkpoints / weights =====
+checkpoints/
+lightning_logs/
+*.ckpt
+*.pt
+*.pth
+*.onnx
+
+# ===== Large cached arrays / intermediate caches =====
+cache/
+.cache/
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+
+# ===== Logs / experiment tracking =====
+logs/
+*.log
+wandb/
+mlruns/
+
+# ===== Internal planning / AI-agent working docs =====
+docs/planning/
+docs/prompts/
+docs/research/
+
+# Local environment-check helper
+scripts/check_env.py
+
+# ===== Reproducibility lock (optional, safe to commit if you want) =====
+# requirements.lock.txt

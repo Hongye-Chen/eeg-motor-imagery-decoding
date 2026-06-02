@@ -1,0 +1,93 @@
+# EEG Motor Imagery BCI Decoding
+
+This repository contains a reproducible motor imagery EEG decoding project using
+the **BCI Competition IV-2a / BNCI2014_001** dataset. The project is structured
+around a standard EEG BCI workflow: dataset validation, classical decoding
+baselines, lightweight deep learning models, subject-wise evaluation,
+cross-session evaluation, and error analysis.
+
+## Project Scope
+
+The current repository includes the environment specification, dependency
+records, dataset validation workflow, and validation outputs. Modeling and
+analysis components are added as the decoding pipeline develops.
+
+## Environment
+
+The project uses a dedicated conda environment named `BCI` with Python 3.11.
+
+```powershell
+conda create -n BCI python=3.11 -y
+conda deactivate
+conda activate BCI
+```
+
+Install dependencies:
+
+```powershell
+pip install torch --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+```
+
+For a CPU-only setup, install `torch` without the CUDA index before installing
+the remaining requirements.
+
+## Dataset
+
+[BCI Competition IV-2a / BNCI2014_001](https://www.bbci.de/competition/iv/) is a
+4-class motor imagery EEG dataset with:
+
+- 9 subjects.
+- 2 sessions per subject.
+- 22 EEG channels sampled at 250 Hz.
+- 4 classes: left hand, right hand, both feet, and tongue.
+
+The raw dataset is downloaded through MOABB/MNE and stored under the local
+`data/` directory, which is excluded from version control.
+
+## Data Validation
+
+Run the validation workflow:
+
+```powershell
+python scripts/validate_dataset.py --subjects 1 2 3 4 5 6 7 8 9
+```
+
+The script checks:
+
+- Subject count.
+- Session/run structure.
+- EEG channel count.
+- Sampling rate.
+- Motor imagery labels.
+- Per-class trial counts.
+- Example epoch and PSD diagnostics.
+
+Validation outputs are saved under `results/data_validation/`.
+
+The current validation run confirms that all 9 subjects match the expected
+dataset structure: 2 sessions, 22 EEG channels, 250 Hz sampling rate, and
+balanced trials across the four motor imagery classes.
+
+## Repository Layout
+
+```text
+.
+├── README.md
+├── environment.yml
+├── requirements.txt
+├── requirements.lock.txt
+├── scripts/
+│   └── validate_dataset.py
+├── results/
+│   └── data_validation/
+├── data/              # local dataset cache, not committed
+└── .gitignore
+```
+
+## Reproducibility Notes
+
+- `environment.yml` records the conda environment name and Python version.
+- `requirements.txt` records the main dependencies.
+- `requirements.lock.txt` records the exact package versions from the current setup.
+- Raw EEG files, cache directories, logs, and model artifacts are excluded from Git.
