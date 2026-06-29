@@ -1,0 +1,105 @@
+{
+  "generated_utc": "2026-06-26 08:16:50 UTC",
+  "config_path": "configs/preprocessing.yaml",
+  "config": {
+    "dataset": "BNCI2014_001",
+    "n_classes": 4,
+    "expected_eeg_channels": 22,
+    "sfreq": 250,
+    "resample": null,
+    "fmin": 8.0,
+    "fmax": 32.0,
+    "tmin": 2.0,
+    "tmax": 6.0,
+    "train_session": "0train",
+    "test_session": "1test",
+    "random_seed": 42,
+    "label_map": {
+      "left_hand": 0,
+      "right_hand": 1,
+      "feet": 2,
+      "tongue": 3
+    },
+    "classes_in_code_order": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ]
+  },
+  "label_map": {
+    "left_hand": 0,
+    "right_hand": 1,
+    "feet": 2,
+    "tongue": 3
+  },
+  "cache_dir": "D:\\BCI\\EEG Decoding\\data\\MNE-bnci-data",
+  "subjects": [
+    {
+      "subject": 1,
+      "X_shape": [
+        576,
+        22,
+        1001
+      ],
+      "y_shape": [
+        576
+      ],
+      "X_dtype": "float32",
+      "y_dtype": "int64",
+      "n_trials": 576,
+      "n_eeg_channels": 22,
+      "n_times": 1001,
+      "classes_in_code_order": [
+        "left_hand",
+        "right_hand",
+        "feet",
+        "tongue"
+      ],
+      "label_map": {
+        "left_hand": 0,
+        "right_hand": 1,
+        "feet": 2,
+        "tongue": 3
+      },
+      "trials_per_class": {
+        "left_hand": 144,
+        "right_hand": 144,
+        "feet": 144,
+        "tongue": 144
+      },
+      "sessions": [
+        "0train",
+        "1test"
+      ],
+      "trials_per_session_per_class": {
+        "0train": {
+          "left_hand": 72,
+          "right_hand": 72,
+          "feet": 72,
+          "tongue": 72
+        },
+        "1test": {
+          "left_hand": 72,
+          "right_hand": 72,
+          "feet": 72,
+          "tongue": 72
+        }
+      },
+      "cross_session_split": {
+        "train_session": "0train",
+        "test_session": "1test",
+        "X_train_shape": [
+          288,
+          22,
+          1001
+        ],
+        "X_test_shape": [
+          288,
+          22,
+          1001
+        ]
+      }
+    }
+  ]
+}

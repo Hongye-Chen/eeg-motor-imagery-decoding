@@ -72,6 +72,7 @@ mlruns/
 # ===== Internal planning / AI-agent working docs =====
 docs/planning/
 docs/prompts/
+docs/progress/
 docs/research/
 
 # Local environment-check helper

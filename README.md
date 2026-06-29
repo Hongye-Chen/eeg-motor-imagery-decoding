@@ -9,8 +9,9 @@ cross-session evaluation, and error analysis.
 ## Project Scope
 
 The current repository includes the environment specification, dependency
-records, dataset validation workflow, and validation outputs. Modeling and
-analysis components are added as the decoding pipeline develops.
+records, the dataset validation workflow, and a reusable preprocessing workflow
+that produces model-ready epochs. Modeling and analysis components are added as
+the decoding pipeline develops.
 
 ## Environment
 
@@ -69,6 +70,23 @@ The current validation run confirms that all 9 subjects match the expected
 dataset structure: 2 sessions, 22 EEG channels, 250 Hz sampling rate, and
 balanced trials across the four motor imagery classes.
 
+## Preprocessing
+
+A reusable preprocessing workflow (`eeg_bci/`) converts the recordings into
+model-ready epochs using a fixed configuration (`configs/preprocessing.yaml`):
+22 EEG channels, an 8-32 Hz band-pass, a [2.0, 6.0] s epoch window, and an
+explicit 4-class label mapping. Session labels are preserved so the
+`0train -> 1test` cross-session split is made without data leakage.
+
+```powershell
+python scripts/preprocess_subject.py --subjects 1
+```
+
+This builds `X` (trials x 22 channels x time) and integer labels `y`, prints the
+shapes and label mapping, and writes a summary to `results/preprocessing/`. Only
+fixed per-trial operations are applied, so no information leaks between the train
+and test sessions.
+
 ## Repository Layout
 
 ```text
@@ -77,11 +95,16 @@ balanced trials across the four motor imagery classes.
 ├── environment.yml
 ├── requirements.txt
 ├── requirements.lock.txt
+├── configs/
+│   └── preprocessing.yaml
+├── eeg_bci/                # reusable package: config + preprocessing
 ├── scripts/
-│   └── validate_dataset.py
+│   ├── validate_dataset.py
+│   └── preprocess_subject.py
 ├── results/
-│   └── data_validation/
-├── data/              # local dataset cache, not committed
+│   ├── data_validation/
+│   └── preprocessing/
+├── data/                   # local dataset cache, not committed
 └── .gitignore
 ```
 
