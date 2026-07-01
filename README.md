@@ -110,6 +110,25 @@ under `results/csp_lda/`.
 
 ![CSP + LDA subject-wise accuracy and macro-F1](results/csp_lda/subject_wise_scores.png)
 
+### Cross-session stability
+
+Because CSP is fit only on `0train` and tested on `1test`, the per-subject gap
+between training-session cross-validation and held-out test accuracy is used as
+a diagnostic proxy for cross-session transfer. On average the drop is modest
+(**+0.05 +/- 0.12**), but it separates the subjects into interpretable groups: a
+*session-shift* pattern where within-session accuracy is high yet drops on the
+held-out session (S7 0.81 -> 0.55, S3 0.84 -> 0.72), a *weak-separability*
+pattern that is low even within a session (S5, S6), and subjects with a small or
+negative session gap (S1, S4, S9). This step reads the saved baseline results
+only - it does not retrain - and writes
+`results/csp_lda/cross_session_analysis.md` plus the figure below.
+
+```powershell
+python scripts/analyze_cross_session.py
+```
+
+![CSP + LDA cross-session generalization gap](results/csp_lda/cross_session_gap.png)
+
 ## Repository Layout
 
 ```text
@@ -124,7 +143,8 @@ under `results/csp_lda/`.
 ├── scripts/
 │   ├── validate_dataset.py
 │   ├── preprocess_subject.py
-│   └── run_csp_lda.py
+│   ├── run_csp_lda.py
+│   └── analyze_cross_session.py
 ├── results/
 │   ├── data_validation/
 │   ├── preprocessing/

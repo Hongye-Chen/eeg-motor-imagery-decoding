@@ -1,0 +1,132 @@
+{
+  "analysis": "cross_session_stability",
+  "source_summary": "results/csp_lda/summary.json",
+  "session_split": {
+    "train": "0train",
+    "test": "1test"
+  },
+  "gap_definition": "train_cv_accuracy_mean - test_accuracy",
+  "thresholds": {
+    "weak_cv": 0.55,
+    "weak_test": 0.5,
+    "shift_gap": 0.12,
+    "shift_cv": 0.65,
+    "stable_gap": 0.1
+  },
+  "aggregate": {
+    "n_subjects": 9,
+    "std_ddof": 1,
+    "test_accuracy_mean": 0.6057098765432098,
+    "test_accuracy_std": 0.14668968879123045,
+    "test_macro_f1_mean": 0.5751387948944013,
+    "test_macro_f1_std": 0.1687737330318112,
+    "train_cv_accuracy_mean": 0.6600591517106944,
+    "train_cv_accuracy_std_across": 0.15268009870222193,
+    "gap_mean": 0.05434927516748447,
+    "gap_std": 0.11550795525106011
+  },
+  "highlights": {
+    "strongest_test": 9,
+    "weakest_test": 5,
+    "largest_positive_gap": 7,
+    "most_negative_gap": 9,
+    "smallest_abs_gap": 1
+  },
+  "subjects": [
+    {
+      "subject": 1,
+      "test_accuracy": 0.7395833333333334,
+      "test_macro_f1": 0.7404695079949482,
+      "train_cv_accuracy_mean": 0.7361161524500907,
+      "train_cv_accuracy_std": 0.06973929385194198,
+      "chance_level": 0.25,
+      "generalization_gap": -0.0034671808832427153,
+      "pattern": "small gap / stable transfer"
+    },
+    {
+      "subject": 2,
+      "test_accuracy": 0.5277777777777778,
+      "test_macro_f1": 0.4767364484874839,
+      "train_cv_accuracy_mean": 0.6179068360556564,
+      "train_cv_accuracy_std": 0.05862546546597957,
+      "chance_level": 0.25,
+      "generalization_gap": 0.09012905827787865,
+      "pattern": "small gap / stable transfer"
+    },
+    {
+      "subject": 3,
+      "test_accuracy": 0.7152777777777778,
+      "test_macro_f1": 0.6954969388786565,
+      "train_cv_accuracy_mean": 0.8435571687840291,
+      "train_cv_accuracy_std": 0.0371099862306818,
+      "chance_level": 0.25,
+      "generalization_gap": 0.1282793910062513,
+      "pattern": "session shift"
+    },
+    {
+      "subject": 4,
+      "test_accuracy": 0.6388888888888888,
+      "test_macro_f1": 0.6257885538762915,
+      "train_cv_accuracy_mean": 0.5481548699334544,
+      "train_cv_accuracy_std": 0.058583312520836615,
+      "chance_level": 0.25,
+      "generalization_gap": -0.09073401895543443,
+      "pattern": "small gap / stable transfer"
+    },
+    {
+      "subject": 5,
+      "test_accuracy": 0.3229166666666667,
+      "test_macro_f1": 0.24716131907308378,
+      "train_cv_accuracy_mean": 0.40986085904416214,
+      "train_cv_accuracy_std": 0.055133794233414274,
+      "chance_level": 0.25,
+      "generalization_gap": 0.08694419237749546,
+      "pattern": "weak separability"
+    },
+    {
+      "subject": 6,
+      "test_accuracy": 0.4861111111111111,
+      "test_macro_f1": 0.4759647527771702,
+      "train_cv_accuracy_mean": 0.5033272837265578,
+      "train_cv_accuracy_std": 0.026036512393920578,
+      "chance_level": 0.25,
+      "generalization_gap": 0.017216172615446668,
+      "pattern": "weak separability"
+    },
+    {
+      "subject": 7,
+      "test_accuracy": 0.5451388888888888,
+      "test_macro_f1": 0.4679098729108775,
+      "train_cv_accuracy_mean": 0.8058076225045372,
+      "train_cv_accuracy_std": 0.04059867624331463,
+      "chance_level": 0.25,
+      "generalization_gap": 0.26066873361564835,
+      "pattern": "session shift"
+    },
+    {
+      "subject": 8,
+      "test_accuracy": 0.7048611111111112,
+      "test_macro_f1": 0.7013892359817924,
+      "train_cv_accuracy_mean": 0.8160314579552328,
+      "train_cv_accuracy_std": 0.037058174740761396,
+      "chance_level": 0.25,
+      "generalization_gap": 0.11117034684412164,
+      "pattern": "moderate"
+    },
+    {
+      "subject": 9,
+      "test_accuracy": 0.7708333333333334,
+      "test_macro_f1": 0.7453325240693076,
+      "train_cv_accuracy_mean": 0.6597701149425287,
+      "train_cv_accuracy_std": 0.05694007391494637,
+      "chance_level": 0.25,
+      "generalization_gap": -0.11106321839080469,
+      "pattern": "small gap / stable transfer"
+    }
+  ],
+  "integrity_warnings": [],
+  "files": {
+    "gaps_csv": "cross_session_gaps.csv",
+    "figure_png": "cross_session_gap.png"
+  }
+}
