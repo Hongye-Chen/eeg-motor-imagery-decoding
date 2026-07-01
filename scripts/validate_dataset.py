@@ -25,7 +25,6 @@ import os
 import platform
 import sys
 import traceback
-from datetime import datetime, timezone
 from pathlib import Path
 
 import matplotlib
@@ -181,7 +180,6 @@ def write_markdown(summary: dict, path: Path) -> None:
     lines = [
         "# BNCI2014_001 (BCI Competition IV-2a) - Data Validation Summary",
         "",
-        f"- Generated: {summary['generated_utc']}",
         f"- Dataset code: `{summary['dataset_code']}`",
         f"- MI classes (event_id): `{summary['event_id']}`",
         f"- Epoch interval (s): `{summary['interval']}`",
@@ -261,7 +259,7 @@ def main() -> int:
     dataset = BNCI2014_001()
     paradigm = MotorImagery(n_classes=4, fmin=args.fmin, fmax=args.fmax)
 
-    cache_dir = os.path.abspath(os.path.join(args.data_dir, "MNE-bnci-data"))
+    cache_dir = Path(args.data_dir, "MNE-bnci-data").as_posix()
 
     print("=" * 70)
     print("BNCI2014_001 / BCI Competition IV-2a - data validation")
@@ -288,7 +286,6 @@ def main() -> int:
 
     checks = build_checks(dataset, per_subject)
     summary = {
-        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
         "dataset_code": dataset.code,
         "event_id": dataset.event_id,
         "interval": list(dataset.interval),

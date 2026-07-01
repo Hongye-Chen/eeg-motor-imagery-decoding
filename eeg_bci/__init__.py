@@ -3,6 +3,8 @@
 :mod:`eeg_bci.preprocessing` builds protocol-compliant, model-ready epochs
 ``(X, y)`` with session labels preserved for leakage-free cross-session
 evaluation. :mod:`eeg_bci.config` holds the typed settings and label mapping.
+:mod:`eeg_bci.models` builds the CSP+LDA baseline and :mod:`eeg_bci.evaluation`
+computes the shared metrics / confusion-matrix figures.
 """
 
 from .config import (
@@ -13,6 +15,13 @@ from .config import (
     PreprocessingConfig,
     load_config,
 )
+from .evaluation import (
+    compute_metrics,
+    plot_confusion_matrix,
+    save_json,
+    save_predictions_csv,
+)
+from .models import build_csp_lda
 from .preprocessing import (
     configure_dataset_cache,
     load_subject,
@@ -31,4 +40,9 @@ __all__ = [
     "load_subject",
     "split_by_session",
     "summarize_subject",
+    "build_csp_lda",
+    "compute_metrics",
+    "plot_confusion_matrix",
+    "save_json",
+    "save_predictions_csv",
 ]

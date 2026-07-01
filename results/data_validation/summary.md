@@ -1,10 +1,9 @@
 # BNCI2014_001 (BCI Competition IV-2a) - Data Validation Summary
 
-- Generated: 2026-06-02 03:37:59 UTC
 - Dataset code: `BNCI2014-001`
 - MI classes (event_id): `{'left_hand': 1, 'right_hand': 2, 'feet': 3, 'tongue': 4}`
 - Epoch interval (s): `[2, 6]`
-- Dataset cache: `D:\BCI\EEG Decoding\data\MNE-bnci-data`
+- Dataset cache: `data/MNE-bnci-data`
 
 ## Validation checks
 

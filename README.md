@@ -9,9 +9,10 @@ cross-session evaluation, and error analysis.
 ## Project Scope
 
 The current repository includes the environment specification, dependency
-records, the dataset validation workflow, and a reusable preprocessing workflow
-that produces model-ready epochs. Modeling and analysis components are added as
-the decoding pipeline develops.
+records, the dataset validation workflow, a reusable preprocessing workflow that
+produces model-ready epochs, and a classical CSP + LDA decoding baseline.
+Additional models and analysis components are added as the decoding pipeline
+develops.
 
 ## Environment
 
@@ -87,6 +88,24 @@ shapes and label mapping, and writes a summary to `results/preprocessing/`. Only
 fixed per-trial operations are applied, so no information leaks between the train
 and test sessions.
 
+## Baseline: CSP + LDA
+
+The first classical baseline applies Common Spatial Patterns (CSP) for spatial
+filtering followed by Linear Discriminant Analysis (LDA), evaluated per subject
+on the `0train -> 1test` cross-session split. CSP is fit on the training session
+only and applied to the held-out test session, so no test data informs any fitted
+transform.
+
+```powershell
+python scripts/run_csp_lda.py --subjects 1
+```
+
+On subject 1 the baseline reaches **0.74 test accuracy** and **0.74 macro-F1**
+(chance level 0.25), with a 5-fold training-session cross-validation of
+0.74 +/- 0.07; the close agreement indicates a stable, non-overfit pipeline.
+Per-subject metrics, per-trial predictions, and a confusion matrix are written
+under `results/csp_lda/`.
+
 ## Repository Layout
 
 ```text
@@ -97,13 +116,15 @@ and test sessions.
 ├── requirements.lock.txt
 ├── configs/
 │   └── preprocessing.yaml
-├── eeg_bci/                # reusable package: config + preprocessing
+├── eeg_bci/                # reusable package: config, preprocessing, models, evaluation
 ├── scripts/
 │   ├── validate_dataset.py
-│   └── preprocess_subject.py
+│   ├── preprocess_subject.py
+│   └── run_csp_lda.py
 ├── results/
 │   ├── data_validation/
-│   └── preprocessing/
+│   ├── preprocessing/
+│   └── csp_lda/
 ├── data/                   # local dataset cache, not committed
 └── .gitignore
 ```

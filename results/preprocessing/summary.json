@@ -1,5 +1,4 @@
 {
-  "generated_utc": "2026-06-26 08:16:50 UTC",
   "config_path": "configs/preprocessing.yaml",
   "config": {
     "dataset": "BNCI2014_001",
@@ -33,7 +32,7 @@
     "feet": 2,
     "tongue": 3
   },
-  "cache_dir": "D:\\BCI\\EEG Decoding\\data\\MNE-bnci-data",
+  "cache_dir": "data/MNE-bnci-data",
   "subjects": [
     {
       "subject": 1,

@@ -1,5 +1,4 @@
 {
-  "generated_utc": "2026-06-02 03:37:59 UTC",
   "dataset_code": "BNCI2014-001",
   "event_id": {
     "left_hand": 1,
@@ -15,7 +14,7 @@
     8.0,
     32.0
   ],
-  "cache_dir": "D:\\BCI\\EEG Decoding\\data\\MNE-bnci-data",
+  "cache_dir": "data/MNE-bnci-data",
   "subjects_available": [
     1,
     2,

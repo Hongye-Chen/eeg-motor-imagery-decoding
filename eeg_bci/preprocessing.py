@@ -27,12 +27,16 @@ def configure_dataset_cache(data_dir: str = "data") -> str:
     A *relative* path is used deliberately: MOABB's path sanitiser rewrites ``:``
     across the whole path, which on Windows corrupts an absolute drive letter
     (``C:\\`` -> ``C-\\``) and dumps data into the CWD. Call this with the CWD at
-    the project root before loading any subject. Returns the absolute cache dir.
+    the project root before loading any subject.
+
+    Returns the project-relative cache path (e.g. ``data/MNE-bnci-data``) so it
+    can be printed/recorded without leaking a machine-specific absolute path; the
+    data is still located at runtime via the relative env vars + project-root CWD.
     """
     Path(data_dir).mkdir(parents=True, exist_ok=True)
     os.environ["MNE_DATA"] = data_dir
     os.environ["MNE_DATASETS_BNCI_PATH"] = data_dir
-    return os.path.abspath(os.path.join(data_dir, "MNE-bnci-data"))
+    return Path(data_dir, "MNE-bnci-data").as_posix()
 
 
 def _map_labels(labels) -> np.ndarray:

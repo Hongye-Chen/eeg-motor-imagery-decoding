@@ -1,0 +1,69 @@
+{
+  "experiment": "csp_lda",
+  "dataset": "BNCI2014_001",
+  "model": "CSP+LDA",
+  "model_hyperparams": {
+    "csp_n_components": 8,
+    "csp_reg": null,
+    "csp_log": true,
+    "csp_norm_trace": false,
+    "lda_solver": "svd"
+  },
+  "preprocessing_config_path": "configs/preprocessing.yaml",
+  "preprocessing": {
+    "dataset": "BNCI2014_001",
+    "n_classes": 4,
+    "expected_eeg_channels": 22,
+    "sfreq": 250,
+    "resample": null,
+    "fmin": 8.0,
+    "fmax": 32.0,
+    "tmin": 2.0,
+    "tmax": 6.0,
+    "train_session": "0train",
+    "test_session": "1test",
+    "random_seed": 42,
+    "label_map": {
+      "left_hand": 0,
+      "right_hand": 1,
+      "feet": 2,
+      "tongue": 3
+    },
+    "classes_in_code_order": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ]
+  },
+  "session_split": {
+    "train": "0train",
+    "test": "1test"
+  },
+  "random_seed": 42,
+  "label_map": {
+    "left_hand": 0,
+    "right_hand": 1,
+    "feet": 2,
+    "tongue": 3
+  },
+  "cache_dir": "data/MNE-bnci-data",
+  "subjects": [
+    {
+      "subject": 1,
+      "accuracy": 0.7395833333333334,
+      "macro_f1": 0.7404695079949482,
+      "train_cv_accuracy_mean": 0.7361161524500907,
+      "train_cv_accuracy_std": 0.06973929385194198,
+      "chance_level": 0.25,
+      "confusion_matrix_png": "subject_01/confusion_matrix.png"
+    }
+  ],
+  "aggregate": {
+    "n_subjects": 1,
+    "accuracy_mean": 0.7395833333333334,
+    "accuracy_std": 0.0,
+    "macro_f1_mean": 0.7404695079949482,
+    "macro_f1_std": 0.0
+  }
+}

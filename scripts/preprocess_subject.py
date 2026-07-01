@@ -20,7 +20,6 @@ import json
 import os
 import sys
 import traceback
-from datetime import datetime, timezone
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +32,6 @@ def _write_markdown(summary: dict, path: Path) -> None:
     lines = [
         "# BNCI2014_001 - Preprocessing Summary (model-ready epochs)",
         "",
-        f"- Generated: {summary['generated_utc']}",
         f"- Workflow: `eeg_bci.preprocessing` (config `{summary['config_path']}`)",
         f"- Channels: {cfg['expected_eeg_channels']} EEG | Band-pass: {cfg['fmin']}-{cfg['fmax']} Hz "
         f"| Window: [{cfg['tmin']}, {cfg['tmax']}] s | Classes: {cfg['n_classes']}",
@@ -129,7 +127,6 @@ def main() -> int:
         )
 
     summary = {
-        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
         "config_path": args.config,
         "config": config.as_dict(),
         "label_map": dict(LABEL_MAP),

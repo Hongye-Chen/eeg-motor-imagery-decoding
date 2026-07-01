@@ -21,6 +21,7 @@ ENV/
 Thumbs.db
 .idea/
 .vscode/
+.cursor/
 
 # ===== Raw EEG data & datasets (DO NOT COMMIT) =====
 data/
