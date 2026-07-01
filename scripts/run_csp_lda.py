@@ -4,7 +4,8 @@ Run inside the BCI env (Python 3.11):
 
     conda deactivate
     conda activate BCI
-    python scripts/run_csp_lda.py --subjects 1
+    python scripts/run_csp_lda.py --subjects 1                    # single subject
+    python scripts/run_csp_lda.py --subjects 1 2 3 4 5 6 7 8 9    # all subjects
 
 For each subject this uses the reusable ``eeg_bci.preprocessing`` workflow to
 build protocol-compliant epochs (22 EEG ch, 8-32 Hz, [2, 6] s, 4 classes),
@@ -18,6 +19,8 @@ Outputs under ``results/csp_lda/``:
   - subject_XX/predictions.csv  (per-trial true vs predicted)
   - subject_XX/confusion_matrix.png
   - summary.json / summary.md   (per-subject table; mean/std across subjects)
+  - subject_scores.csv          (flat per-subject scores for later comparison)
+  - subject_wise_scores.png     (across-subject accuracy / macro-F1 bar chart)
 
 Raw EEG and model-ready arrays are NOT written to Git - only the small results.
 """
@@ -62,6 +65,11 @@ def _write_markdown(summary: dict, path: Path) -> None:
         f"- Cross-session split: `{split['train']} -> {split['test']}` | Seed: {summary['random_seed']}",
         f"- Label map (name -> code): `{summary['label_map']}`",
         "",
+    ]
+    subject_png = (summary.get("files") or {}).get("subject_wise_png")
+    if subject_png:
+        lines += [f"![Subject-wise scores]({subject_png})", ""]
+    lines += [
         "| Subject | Test acc | Macro-F1 | Train CV acc (5-fold) | Chance |",
         "| --- | --- | --- | --- | --- |",
     ]
@@ -96,6 +104,7 @@ def _write_markdown(summary: dict, path: Path) -> None:
         "  LDA is fit on training features only - no test data informs any fitted transform.",
         "- 'Train CV acc' is a 5-fold stratified accuracy on the training session only (diagnostic).",
         "- Per-trial predictions and full metrics live in each `subject_XX/`.",
+        "- Machine-readable per-subject scores: `subject_scores.csv`.",
         "- Model-ready arrays and raw EEG are not committed; regenerate them with the workflow.",
         "",
     ]
@@ -131,8 +140,10 @@ def main() -> int:
     from eeg_bci.evaluation import (
         compute_metrics,
         plot_confusion_matrix,
+        plot_subject_scores,
         save_json,
         save_predictions_csv,
+        save_subject_scores_csv,
     )
     from eeg_bci.models import build_csp_lda
     from eeg_bci.preprocessing import configure_dataset_cache, load_subject, split_by_session
@@ -266,12 +277,17 @@ def main() -> int:
             print(f"    - train class cnts : {_class_counts(y_train)}", flush=True)
             print(f"    - test  class cnts : {_class_counts(y_test)}", flush=True)
 
+    # Sample std (ddof=1) is the conventional "std across subjects"; guard the
+    # single-subject case (ddof=1 on one value is undefined) by falling back to 0.
+    n_subjects = len(args.subjects)
+    std_ddof = 1 if n_subjects > 1 else 0
     aggregate = {
-        "n_subjects": len(args.subjects),
+        "n_subjects": n_subjects,
         "accuracy_mean": float(np.mean(accuracies)),
-        "accuracy_std": float(np.std(accuracies)),
+        "accuracy_std": float(np.std(accuracies, ddof=std_ddof)),
         "macro_f1_mean": float(np.mean(macro_f1s)),
-        "macro_f1_std": float(np.std(macro_f1s)),
+        "macro_f1_std": float(np.std(macro_f1s, ddof=std_ddof)),
+        "std_ddof": std_ddof,
     }
 
     summary = {
@@ -288,6 +304,26 @@ def main() -> int:
         "subjects": per_subject_brief,
         "aggregate": aggregate,
     }
+
+    # Subject-wise machine-readable scores + across-subject performance figure.
+    scores_csv_rel = "subject_scores.csv"
+    save_subject_scores_csv(per_subject_brief, out_dir / scores_csv_rel)
+    subject_fig_rel = None
+    if n_subjects >= 2 and not args.no_plot:
+        subject_fig_rel = "subject_wise_scores.png"
+        plot_subject_scores(
+            per_subject_brief,
+            out_dir / subject_fig_rel,
+            chance_level=round(1.0 / config.n_classes, 4),
+            mean_accuracy=aggregate["accuracy_mean"],
+            std_accuracy=aggregate["accuracy_std"],
+            title=f"CSP+LDA subject-wise ({n_subjects} subjects, {config.train_session} -> {config.test_session})",
+        )
+    summary["files"] = {
+        "subject_scores_csv": scores_csv_rel,
+        "subject_wise_png": subject_fig_rel,
+    }
+
     save_json(summary, out_dir / "summary.json")
     _write_markdown(summary, out_dir / "summary.md")
 
@@ -300,6 +336,9 @@ def main() -> int:
         )
     print(f"Summary : {(out_dir / 'summary.md').as_posix()}")
     print(f"JSON    : {(out_dir / 'summary.json').as_posix()}")
+    print(f"Scores  : {(out_dir / scores_csv_rel).as_posix()}")
+    if subject_fig_rel:
+        print(f"Figure  : {(out_dir / subject_fig_rel).as_posix()}")
     print("=" * 70)
     print("RESULT: OK - CSP+LDA baseline complete (see metrics above).")
     return 0

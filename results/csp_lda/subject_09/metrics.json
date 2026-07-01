@@ -1,0 +1,119 @@
+{
+  "experiment": "csp_lda",
+  "dataset": "BNCI2014_001",
+  "subject": 9,
+  "session_split": {
+    "train": "0train",
+    "test": "1test"
+  },
+  "model": "CSP+LDA",
+  "model_hyperparams": {
+    "csp_n_components": 8,
+    "csp_reg": null,
+    "csp_log": true,
+    "csp_norm_trace": false,
+    "lda_solver": "svd"
+  },
+  "random_seed": 42,
+  "preprocessing": {
+    "dataset": "BNCI2014_001",
+    "n_classes": 4,
+    "expected_eeg_channels": 22,
+    "sfreq": 250,
+    "resample": null,
+    "fmin": 8.0,
+    "fmax": 32.0,
+    "tmin": 2.0,
+    "tmax": 6.0,
+    "train_session": "0train",
+    "test_session": "1test",
+    "random_seed": 42,
+    "label_map": {
+      "left_hand": 0,
+      "right_hand": 1,
+      "feet": 2,
+      "tongue": 3
+    },
+    "classes_in_code_order": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ]
+  },
+  "n_train_trials": 288,
+  "n_test_trials": 288,
+  "train_class_counts": {
+    "left_hand": 72,
+    "right_hand": 72,
+    "feet": 72,
+    "tongue": 72
+  },
+  "test_class_counts": {
+    "left_hand": 72,
+    "right_hand": 72,
+    "feet": 72,
+    "tongue": 72
+  },
+  "train_cv": {
+    "folds": 5,
+    "scoring": "accuracy",
+    "accuracy_per_fold": [
+      0.7068965517241379,
+      0.7068965517241379,
+      0.5517241379310345,
+      0.6666666666666666,
+      0.6666666666666666
+    ],
+    "accuracy_mean": 0.6597701149425287,
+    "accuracy_std": 0.05694007391494637
+  },
+  "metrics": {
+    "n_test_trials": 288,
+    "accuracy": 0.7708333333333334,
+    "macro_f1": 0.7453325240693076,
+    "per_class_f1": {
+      "left_hand": 0.8352941176470589,
+      "right_hand": 0.49504950495049505,
+      "feet": 0.8082191780821918,
+      "tongue": 0.8427672955974843
+    },
+    "confusion_matrix": [
+      [
+        71,
+        1,
+        0,
+        0
+      ],
+      [
+        20,
+        25,
+        12,
+        15
+      ],
+      [
+        6,
+        2,
+        59,
+        5
+      ],
+      [
+        1,
+        1,
+        3,
+        67
+      ]
+    ],
+    "confusion_matrix_labels": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ],
+    "chance_level": 0.25
+  },
+  "files": {
+    "predictions_csv": "predictions.csv",
+    "confusion_matrix_png": "confusion_matrix.png"
+  }
+}

@@ -107,3 +107,92 @@ def save_predictions_csv(y_true, y_pred, classes: Sequence[str], path) -> Path:
                 [idx, int(true_code), classes[int(true_code)], int(pred_code), classes[int(pred_code)]]
             )
     return path
+
+
+def save_subject_scores_csv(subject_briefs: Sequence[dict], path) -> Path:
+    """Write one flat row per subject (accuracy, macro-F1, train-CV, chance).
+
+    Designed as the machine-readable table for later model comparison (e.g. the
+    upcoming EEGNet results), so it is intentionally simple and stable.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    header = [
+        "subject",
+        "accuracy",
+        "macro_f1",
+        "train_cv_accuracy_mean",
+        "train_cv_accuracy_std",
+        "chance_level",
+    ]
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(header)
+        for brief in subject_briefs:
+            writer.writerow(
+                [
+                    int(brief["subject"]),
+                    f"{float(brief['accuracy']):.6f}",
+                    f"{float(brief['macro_f1']):.6f}",
+                    f"{float(brief['train_cv_accuracy_mean']):.6f}",
+                    f"{float(brief['train_cv_accuracy_std']):.6f}",
+                    f"{float(brief['chance_level']):.4f}",
+                ]
+            )
+    return path
+
+
+def plot_subject_scores(
+    subject_briefs: Sequence[dict],
+    path,
+    chance_level: float = 0.25,
+    mean_accuracy: float | None = None,
+    std_accuracy: float | None = None,
+    title: str = "Subject-wise performance",
+) -> Path:
+    """Grouped bar chart of per-subject accuracy and macro-F1.
+
+    Adds a dashed mean-accuracy line and a dotted chance line; the title carries
+    the mean (+/- std) accuracy across subjects. Useful for showing the large
+    between-subject variability that is characteristic of motor-imagery BCI.
+    """
+    # Imported lazily so importing this module never forces a matplotlib backend.
+    import matplotlib
+
+    matplotlib.use("Agg")  # headless / no GUI
+    import matplotlib.pyplot as plt
+
+    subjects = [f"{int(b['subject']):02d}" for b in subject_briefs]
+    acc = np.array([float(b["accuracy"]) for b in subject_briefs])
+    f1 = np.array([float(b["macro_f1"]) for b in subject_briefs])
+    if mean_accuracy is None:
+        mean_accuracy = float(acc.mean())
+
+    x = np.arange(len(subjects))
+    width = 0.38
+
+    fig, ax = plt.subplots(figsize=(max(6.0, 1.05 * len(subjects) + 2.0), 4.6))
+    ax.bar(x - width / 2, acc, width, label="Accuracy", color="tab:blue")
+    ax.bar(x + width / 2, f1, width, label="Macro-F1", color="tab:orange")
+
+    mean_label = f"mean acc = {mean_accuracy:.3f}"
+    if std_accuracy is not None:
+        mean_label += f" +/- {std_accuracy:.3f}"
+    ax.axhline(mean_accuracy, ls="--", lw=1.2, color="tab:blue", label=mean_label)
+    ax.axhline(chance_level, ls=":", lw=1.2, color="grey", label=f"chance = {chance_level:.2f}")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(subjects)
+    ax.set_xlabel("Subject")
+    ax.set_ylabel("Score")
+    ax.set_ylim(0.0, 1.0)
+    ax.set_title(title)
+    ax.legend(fontsize=8, ncol=2, loc="upper right")
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path

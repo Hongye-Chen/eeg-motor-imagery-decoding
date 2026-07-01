@@ -18,8 +18,10 @@ from .config import (
 from .evaluation import (
     compute_metrics,
     plot_confusion_matrix,
+    plot_subject_scores,
     save_json,
     save_predictions_csv,
+    save_subject_scores_csv,
 )
 from .models import build_csp_lda
 from .preprocessing import (
@@ -43,6 +45,8 @@ __all__ = [
     "build_csp_lda",
     "compute_metrics",
     "plot_confusion_matrix",
+    "plot_subject_scores",
     "save_json",
     "save_predictions_csv",
+    "save_subject_scores_csv",
 ]

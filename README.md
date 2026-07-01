@@ -10,7 +10,8 @@ cross-session evaluation, and error analysis.
 
 The current repository includes the environment specification, dependency
 records, the dataset validation workflow, a reusable preprocessing workflow that
-produces model-ready epochs, and a classical CSP + LDA decoding baseline.
+produces model-ready epochs, and a subject-wise classical CSP + LDA decoding
+baseline.
 Additional models and analysis components are added as the decoding pipeline
 develops.
 
@@ -97,14 +98,17 @@ only and applied to the held-out test session, so no test data informs any fitte
 transform.
 
 ```powershell
-python scripts/run_csp_lda.py --subjects 1
+python scripts/run_csp_lda.py --subjects 1 2 3 4 5 6 7 8 9
 ```
 
-On subject 1 the baseline reaches **0.74 test accuracy** and **0.74 macro-F1**
-(chance level 0.25), with a 5-fold training-session cross-validation of
-0.74 +/- 0.07; the close agreement indicates a stable, non-overfit pipeline.
-Per-subject metrics, per-trial predictions, and a confusion matrix are written
+Across all 9 subjects the baseline reaches a mean test accuracy of
+**0.61 +/- 0.15** and mean macro-F1 of **0.58 +/- 0.17** (chance level 0.25),
+with strong between-subject variability (best 0.77, weakest 0.32) that is
+characteristic of motor-imagery BCI. Per-subject metrics, confusion matrices, a
+per-subject score table (`subject_scores.csv`), and the figure below are written
 under `results/csp_lda/`.
+
+![CSP + LDA subject-wise accuracy and macro-F1](results/csp_lda/subject_wise_scores.png)
 
 ## Repository Layout
 
