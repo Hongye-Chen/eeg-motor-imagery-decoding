@@ -196,3 +196,95 @@ def plot_subject_scores(
     fig.savefig(path, dpi=120)
     plt.close(fig)
     return path
+
+
+def save_model_comparison_csv(
+    rows: Sequence[dict],
+    path,
+    *,
+    model_a: str = "csp_lda",
+    model_b: str = "eegnet",
+) -> Path:
+    """Write a per-subject two-model comparison table.
+
+    Each row is a dict with ``subject``, ``a_acc``, ``a_f1`` (model A) and
+    ``b_acc``, ``b_f1`` (model B). Deltas are ``model_b - model_a``, so a positive
+    value means model B is better on that subject.
+    """
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    header = [
+        "subject",
+        f"{model_a}_accuracy",
+        f"{model_a}_macro_f1",
+        f"{model_b}_accuracy",
+        f"{model_b}_macro_f1",
+        "accuracy_delta_b_minus_a",
+        "macro_f1_delta_b_minus_a",
+    ]
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(header)
+        for row in rows:
+            writer.writerow(
+                [
+                    int(row["subject"]),
+                    f"{float(row['a_acc']):.6f}",
+                    f"{float(row['a_f1']):.6f}",
+                    f"{float(row['b_acc']):.6f}",
+                    f"{float(row['b_f1']):.6f}",
+                    f"{float(row['b_acc']) - float(row['a_acc']):.6f}",
+                    f"{float(row['b_f1']) - float(row['a_f1']):.6f}",
+                ]
+            )
+    return path
+
+
+def plot_model_comparison(
+    rows: Sequence[dict],
+    path,
+    *,
+    model_a: str = "CSP+LDA",
+    model_b: str = "EEGNet",
+    chance_level: float = 0.25,
+    title: str = "Model comparison (test accuracy)",
+) -> Path:
+    """Grouped bar chart of per-subject test accuracy for two models.
+
+    Draws a dashed mean line per model plus a dotted chance line so the two
+    baselines are directly comparable at a glance.
+    """
+    # Imported lazily so importing this module never forces a matplotlib backend.
+    import matplotlib
+
+    matplotlib.use("Agg")  # headless / no GUI
+    import matplotlib.pyplot as plt
+
+    subjects = [f"{int(r['subject']):02d}" for r in rows]
+    a_acc = np.array([float(r["a_acc"]) for r in rows])
+    b_acc = np.array([float(r["b_acc"]) for r in rows])
+    x = np.arange(len(subjects))
+    width = 0.38
+
+    fig, ax = plt.subplots(figsize=(max(6.0, 1.05 * len(subjects) + 2.0), 4.6))
+    ax.bar(x - width / 2, a_acc, width, label=model_a, color="tab:blue")
+    ax.bar(x + width / 2, b_acc, width, label=model_b, color="tab:red")
+    ax.axhline(float(a_acc.mean()), ls="--", lw=1.2, color="tab:blue", label=f"{model_a} mean = {a_acc.mean():.3f}")
+    ax.axhline(float(b_acc.mean()), ls="--", lw=1.2, color="tab:red", label=f"{model_b} mean = {b_acc.mean():.3f}")
+    ax.axhline(chance_level, ls=":", lw=1.2, color="grey", label=f"chance = {chance_level:.2f}")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(subjects)
+    ax.set_xlabel("Subject")
+    ax.set_ylabel("Test accuracy")
+    ax.set_ylim(0.0, 1.0)
+    ax.set_title(title)
+    ax.legend(fontsize=8, ncol=2, loc="upper right")
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+    return path

@@ -10,8 +10,9 @@ cross-session evaluation, and error analysis.
 
 The current repository includes the environment specification, dependency
 records, the dataset validation workflow, a reusable preprocessing workflow that
-produces model-ready epochs, and a subject-wise classical CSP + LDA decoding
-baseline.
+produces model-ready epochs, a subject-wise classical CSP + LDA decoding
+baseline, a cross-session stability analysis, and a lightweight EEGNet
+deep-learning model evaluated under the same protocol.
 Additional models and analysis components are added as the decoding pipeline
 develops.
 
@@ -129,6 +130,40 @@ python scripts/analyze_cross_session.py
 
 ![CSP + LDA cross-session generalization gap](results/csp_lda/cross_session_gap.png)
 
+## Deep Learning: EEGNet
+
+As a lightweight deep-learning comparison, EEGNet (a compact convolutional
+network for EEG) is trained under the exact same protocol as the classical
+baseline: identical `0train -> 1test` split, 22 EEG channels, 8-32 Hz band-pass,
+[2.0, 6.0] s window, and seed 42. Inputs are per-channel z-scored using
+training-session statistics only, and a stratified 20% validation split from the
+training session drives early stopping with best validation-accuracy weights
+restored, so the test session is never seen during training.
+
+```powershell
+python scripts/run_eegnet.py --subjects 1 2 3 4 5 6 7 8 9
+```
+
+Across all 9 subjects EEGNet reaches a mean test accuracy of **0.55 +/- 0.22**
+and mean macro-F1 of **0.54 +/- 0.24** (chance 0.25). On this small,
+cross-session 2a setup it does **not** beat the CSP + LDA baseline
+(**0.61 +/- 0.15**), winning on 2 of 9 subjects (S3, S9) - an expected outcome
+given only ~230 training trials per subject - and it is reported as-is rather
+than tuned. Per-subject metrics, training curves, confusion matrices, the
+comparison table (`comparison_vs_csp_lda.csv`), and the figures below are written
+under `results/eegnet/`.
+
+![CSP + LDA vs EEGNet per-subject accuracy and macro-F1](results/eegnet/comparison_vs_csp_lda.png)
+
+The per-subject gaps are informative for error analysis. EEGNet is competitive on
+the stronger subjects (S1, S8, S9) and clearly wins S3, but two subjects fall to
+near chance for different reasons: **S5** is hard for *both* models (CSP 0.32,
+EEGNet 0.29), reflecting weak class separability under this protocol, whereas
+**S7** is an EEGNet-specific failure (CSP 0.55 vs EEGNet 0.24). For S7, training
+accuracy becomes high while validation accuracy stays low and the selected model
+does not transfer to the held-out session, suggesting a small-data generalization
+failure rather than a stable cross-session representation.
+
 ## Repository Layout
 
 ```text
@@ -139,16 +174,18 @@ python scripts/analyze_cross_session.py
 ├── requirements.lock.txt
 ├── configs/
 │   └── preprocessing.yaml
-├── eeg_bci/                # reusable package: config, preprocessing, models, evaluation
+├── eeg_bci/                # reusable package: config, preprocessing, models, deep, evaluation
 ├── scripts/
 │   ├── validate_dataset.py
 │   ├── preprocess_subject.py
 │   ├── run_csp_lda.py
+│   ├── run_eegnet.py
 │   └── analyze_cross_session.py
 ├── results/
 │   ├── data_validation/
 │   ├── preprocessing/
-│   └── csp_lda/
+│   ├── csp_lda/
+│   └── eegnet/
 ├── data/                   # local dataset cache, not committed
 └── .gitignore
 ```

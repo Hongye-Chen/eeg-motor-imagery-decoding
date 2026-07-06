@@ -10,7 +10,7 @@ makes that guarantee structural: ``fit`` only ever sees training data.
 
 from __future__ import annotations
 
-from typing import Optional, Union
+from typing import Any, Optional, Union
 
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.pipeline import Pipeline
@@ -52,3 +52,60 @@ def build_csp_lda(
     )
     lda = LinearDiscriminantAnalysis(solver="svd")
     return Pipeline([("csp", csp), ("lda", lda)])
+
+
+def eegnet_effective_f2(f1: int, d: int, f2: Optional[int]) -> int:
+    """Resolve EEGNet's F2 the way braindecode does (``F2 = F1 * D`` if unset)."""
+    return int(f2) if f2 is not None else int(f1) * int(d)
+
+
+def build_eegnet(
+    n_chans: int,
+    n_times: int,
+    n_classes: int = 4,
+    *,
+    F1: int = 8,
+    D: int = 2,
+    F2: Optional[int] = None,
+    kernel_length: int = 64,
+    drop_prob: float = 0.25,
+) -> Any:
+    """Build braindecode's EEGNet / EEGNetv4 (EEGNet-8,2) for 4-class motor imagery.
+
+    Uses the mature braindecode implementation rather than a hand-rolled network.
+    braindecode (>= 0.8) models output raw class **logits**, so train the returned
+    module with :class:`torch.nn.CrossEntropyLoss` (not NLLLoss / log-softmax).
+
+    Parameters
+    ----------
+    n_chans, n_times : int
+        Input shape per trial: EEG channels and time samples (e.g. 22 and 1001).
+    n_classes : int
+        Number of motor-imagery classes (4 here).
+    F1, D, F2, kernel_length, drop_prob :
+        Standard EEGNet hyper-parameters. Defaults reproduce EEGNet-8,2
+        (``F2=None`` -> ``F1 * D = 16``); deliberately not tuned for the baseline.
+
+    Returns
+    -------
+    torch.nn.Module
+        A braindecode EEGNet module expecting input ``(batch, n_chans, n_times)``.
+    """
+    # Imported lazily so that `import eeg_bci` does not pull in torch/braindecode.
+    # braindecode renamed ``EEGNetv4`` -> ``EEGNet``; prefer the new name and fall
+    # back to the old alias so this works across braindecode versions.
+    try:
+        from braindecode.models import EEGNet as _EEGNet
+    except ImportError:  # older braindecode
+        from braindecode.models import EEGNetv4 as _EEGNet
+
+    return _EEGNet(
+        n_chans=n_chans,
+        n_outputs=n_classes,
+        n_times=n_times,
+        F1=F1,
+        D=D,
+        F2=F2,
+        kernel_length=kernel_length,
+        drop_prob=drop_prob,
+    )

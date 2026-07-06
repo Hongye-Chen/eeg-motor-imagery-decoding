@@ -1,0 +1,136 @@
+{
+  "experiment": "eegnet",
+  "dataset": "BNCI2014_001",
+  "subject": 4,
+  "session_split": {
+    "train": "0train",
+    "test": "1test"
+  },
+  "model": "EEGNet",
+  "model_hyperparams": {
+    "arch": "EEGNet",
+    "F1": 8,
+    "D": 2,
+    "F2": 16,
+    "kernel_length": 64,
+    "drop_prob": 0.25
+  },
+  "train_config": {
+    "optimizer": "adamw",
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 64,
+    "max_epochs": 500,
+    "early_stopping_patience": 75,
+    "monitor": "val_acc",
+    "val_fraction": 0.2,
+    "input_standardization": "per-channel z-score (train stats only)",
+    "device": "cuda"
+  },
+  "random_seed": 42,
+  "preprocessing": {
+    "dataset": "BNCI2014_001",
+    "n_classes": 4,
+    "expected_eeg_channels": 22,
+    "sfreq": 250,
+    "resample": null,
+    "fmin": 8.0,
+    "fmax": 32.0,
+    "tmin": 2.0,
+    "tmax": 6.0,
+    "train_session": "0train",
+    "test_session": "1test",
+    "random_seed": 42,
+    "label_map": {
+      "left_hand": 0,
+      "right_hand": 1,
+      "feet": 2,
+      "tongue": 3
+    },
+    "classes_in_code_order": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ]
+  },
+  "n_train_trials": 230,
+  "n_val_trials": 58,
+  "n_test_trials": 288,
+  "train_class_counts": {
+    "left_hand": 57,
+    "right_hand": 58,
+    "feet": 57,
+    "tongue": 58
+  },
+  "val_class_counts": {
+    "left_hand": 15,
+    "right_hand": 14,
+    "feet": 15,
+    "tongue": 14
+  },
+  "test_class_counts": {
+    "left_hand": 72,
+    "right_hand": 72,
+    "feet": 72,
+    "tongue": 72
+  },
+  "training": {
+    "epochs_ran": 372,
+    "best_epoch": 297,
+    "best_val_loss": 1.4019229412078857,
+    "best_val_acc": 0.5862068965517241,
+    "final_train_acc": 0.991304347826087,
+    "final_val_acc": 0.4827586206896552
+  },
+  "metrics": {
+    "n_test_trials": 288,
+    "accuracy": 0.4652777777777778,
+    "macro_f1": 0.459863532911959,
+    "per_class_f1": {
+      "left_hand": 0.5547445255474452,
+      "right_hand": 0.43410852713178294,
+      "feet": 0.3308270676691729,
+      "tongue": 0.519774011299435
+    },
+    "confusion_matrix": [
+      [
+        38,
+        20,
+        10,
+        4
+      ],
+      [
+        16,
+        28,
+        11,
+        17
+      ],
+      [
+        9,
+        3,
+        22,
+        38
+      ],
+      [
+        2,
+        6,
+        18,
+        46
+      ]
+    ],
+    "confusion_matrix_labels": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ],
+    "chance_level": 0.25
+  },
+  "files": {
+    "predictions_csv": "predictions.csv",
+    "training_log_csv": "training_log.csv",
+    "confusion_matrix_png": "confusion_matrix.png",
+    "training_curve_png": "training_curve.png"
+  }
+}
