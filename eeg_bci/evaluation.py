@@ -12,7 +12,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Sequence
+from typing import Optional, Sequence
 
 import numpy as np
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
@@ -246,13 +246,17 @@ def plot_model_comparison(
     *,
     model_a: str = "CSP+LDA",
     model_b: str = "EEGNet",
+    metric: str = "accuracy",
     chance_level: float = 0.25,
-    title: str = "Model comparison (test accuracy)",
+    title: Optional[str] = None,
 ) -> Path:
-    """Grouped bar chart of per-subject test accuracy for two models.
+    """Grouped bar chart of a per-subject metric for two models.
 
-    Draws a dashed mean line per model plus a dotted chance line so the two
-    baselines are directly comparable at a glance.
+    ``metric`` is ``"accuracy"`` (uses row keys ``a_acc``/``b_acc``) or
+    ``"macro_f1"`` (uses ``a_f1``/``b_f1``). Draws a dashed mean line per model
+    plus a dotted chance line so the two baselines are directly comparable at a
+    glance. When ``title`` is ``None`` a sensible default is derived from the
+    metric.
     """
     # Imported lazily so importing this module never forces a matplotlib backend.
     import matplotlib
@@ -260,23 +264,33 @@ def plot_model_comparison(
     matplotlib.use("Agg")  # headless / no GUI
     import matplotlib.pyplot as plt
 
+    metric_map = {
+        "accuracy": ("a_acc", "b_acc", "Test accuracy"),
+        "macro_f1": ("a_f1", "b_f1", "Macro-F1"),
+    }
+    if metric not in metric_map:
+        raise ValueError(f"metric must be 'accuracy' or 'macro_f1', got {metric!r}.")
+    a_key, b_key, ylabel = metric_map[metric]
+    if title is None:
+        title = f"Model comparison ({ylabel.lower()})"
+
     subjects = [f"{int(r['subject']):02d}" for r in rows]
-    a_acc = np.array([float(r["a_acc"]) for r in rows])
-    b_acc = np.array([float(r["b_acc"]) for r in rows])
+    a_vals = np.array([float(r[a_key]) for r in rows])
+    b_vals = np.array([float(r[b_key]) for r in rows])
     x = np.arange(len(subjects))
     width = 0.38
 
     fig, ax = plt.subplots(figsize=(max(6.0, 1.05 * len(subjects) + 2.0), 4.6))
-    ax.bar(x - width / 2, a_acc, width, label=model_a, color="tab:blue")
-    ax.bar(x + width / 2, b_acc, width, label=model_b, color="tab:red")
-    ax.axhline(float(a_acc.mean()), ls="--", lw=1.2, color="tab:blue", label=f"{model_a} mean = {a_acc.mean():.3f}")
-    ax.axhline(float(b_acc.mean()), ls="--", lw=1.2, color="tab:red", label=f"{model_b} mean = {b_acc.mean():.3f}")
+    ax.bar(x - width / 2, a_vals, width, label=model_a, color="tab:blue")
+    ax.bar(x + width / 2, b_vals, width, label=model_b, color="tab:red")
+    ax.axhline(float(a_vals.mean()), ls="--", lw=1.2, color="tab:blue", label=f"{model_a} mean = {a_vals.mean():.3f}")
+    ax.axhline(float(b_vals.mean()), ls="--", lw=1.2, color="tab:red", label=f"{model_b} mean = {b_vals.mean():.3f}")
     ax.axhline(chance_level, ls=":", lw=1.2, color="grey", label=f"chance = {chance_level:.2f}")
 
     ax.set_xticks(x)
     ax.set_xticklabels(subjects)
     ax.set_xlabel("Subject")
-    ax.set_ylabel("Test accuracy")
+    ax.set_ylabel(ylabel)
     ax.set_ylim(0.0, 1.0)
     ax.set_title(title)
     ax.legend(fontsize=8, ncol=2, loc="upper right")

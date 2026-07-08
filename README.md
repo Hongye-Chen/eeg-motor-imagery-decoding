@@ -12,7 +12,8 @@ The current repository includes the environment specification, dependency
 records, the dataset validation workflow, a reusable preprocessing workflow that
 produces model-ready epochs, a subject-wise classical CSP + LDA decoding
 baseline, a cross-session stability analysis, and a lightweight EEGNet
-deep-learning model evaluated under the same protocol.
+deep-learning model evaluated under the same protocol, plus a consolidated
+model-comparison layer.
 Additional models and analysis components are added as the decoding pipeline
 develops.
 
@@ -164,6 +165,21 @@ accuracy becomes high while validation accuracy stays low and the selected model
 does not transfer to the held-out session, suggesting a small-data generalization
 failure rather than a stable cross-session representation.
 
+## Model Comparison
+
+The consolidated comparison step verifies that CSP + LDA and EEGNet used the
+same subjects, split, preprocessing choices, label map, metrics, and random seed.
+It then aggregates the saved results into report-ready tables and figures without
+retraining or changing any model outputs.
+
+```powershell
+python scripts/compare_models.py
+```
+
+The curated comparison is saved under `results/comparison/`. The main summary is
+`results/comparison/model_comparison.md`, with machine-readable CSV/JSON files
+and separate accuracy and macro-F1 comparison figures.
+
 ## Repository Layout
 
 ```text
@@ -180,12 +196,14 @@ failure rather than a stable cross-session representation.
 │   ├── preprocess_subject.py
 │   ├── run_csp_lda.py
 │   ├── run_eegnet.py
-│   └── analyze_cross_session.py
+│   ├── analyze_cross_session.py
+│   └── compare_models.py
 ├── results/
 │   ├── data_validation/
 │   ├── preprocessing/
 │   ├── csp_lda/
-│   └── eegnet/
+│   ├── eegnet/
+│   └── comparison/
 ├── data/                   # local dataset cache, not committed
 └── .gitignore
 ```
