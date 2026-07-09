@@ -1,0 +1,10 @@
+subject,csp_lda_accuracy,csp_lda_macro_f1,eegnet_accuracy,eegnet_macro_f1,accuracy_delta_eegnet_minus_csp,csp_cross_session_gap,csp_session_pattern,csp_rank,eegnet_rank
+1,0.739583,0.740470,0.722222,0.719123,-0.017361,-0.003467,small gap / stable transfer,2,3
+2,0.527778,0.476736,0.420139,0.421074,-0.107639,0.090129,small gap / stable transfer,7,7
+3,0.715278,0.695497,0.868056,0.863273,0.152778,0.128279,session shift,3,1
+4,0.638889,0.625789,0.465278,0.459864,-0.173611,-0.090734,small gap / stable transfer,5,5
+5,0.322917,0.247161,0.288194,0.268013,-0.034722,0.086944,weak separability,9,8
+6,0.486111,0.475965,0.454861,0.449529,-0.031250,0.017216,weak separability,8,6
+7,0.545139,0.467910,0.236111,0.181254,-0.309028,0.260669,session shift,6,9
+8,0.704861,0.701389,0.697917,0.696374,-0.006944,0.111170,moderate,4,4
+9,0.770833,0.745333,0.774306,0.776116,0.003472,-0.111063,small gap / stable transfer,1,2

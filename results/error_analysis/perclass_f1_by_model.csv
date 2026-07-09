@@ -1,0 +1,5 @@
+class,csp_lda_mean_f1,eegnet_mean_f1,delta_eegnet_minus_csp
+left_hand,0.500275,0.606252,0.105977
+right_hand,0.605759,0.518755,-0.087004
+feet,0.593604,0.513687,-0.079916
+tongue,0.600917,0.510025,-0.090892

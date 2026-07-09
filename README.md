@@ -12,8 +12,8 @@ The current repository includes the environment specification, dependency
 records, the dataset validation workflow, a reusable preprocessing workflow that
 produces model-ready epochs, a subject-wise classical CSP + LDA decoding
 baseline, a cross-session stability analysis, and a lightweight EEGNet
-deep-learning model evaluated under the same protocol, plus a consolidated
-model-comparison layer.
+deep-learning model evaluated under the same protocol, plus consolidated
+model-comparison and error-analysis layers.
 Additional models and analysis components are added as the decoding pipeline
 develops.
 
@@ -162,8 +162,8 @@ near chance for different reasons: **S5** is hard for *both* models (CSP 0.32,
 EEGNet 0.29), reflecting weak class separability under this protocol, whereas
 **S7** is an EEGNet-specific failure (CSP 0.55 vs EEGNet 0.24). For S7, training
 accuracy becomes high while validation accuracy stays low and the selected model
-does not transfer to the held-out session, suggesting a small-data generalization
-failure rather than a stable cross-session representation.
+does not show reliable held-out transfer in this run, suggesting a small-data
+generalization failure rather than a stable cross-session representation.
 
 ## Model Comparison
 
@@ -179,6 +179,25 @@ python scripts/compare_models.py
 The curated comparison is saved under `results/comparison/`. The main summary is
 `results/comparison/model_comparison.md`, with machine-readable CSV/JSON files
 and separate accuracy and macro-F1 comparison figures.
+
+## Error Analysis
+
+The error-analysis step reads the saved predictions, metrics, confusion matrices,
+and cross-session gap analysis to summarize subject difficulty, class confusion,
+model agreement, and model-specific failure modes. It does not retrain, tune,
+remove subjects, or edit the original result files.
+
+```powershell
+python scripts/analyze_errors.py
+```
+
+The detailed analysis is saved under `results/error_analysis/`. Across subjects,
+S5 is the hardest case for both models, while S7 is the clearest EEGNet-specific
+failure: CSP + LDA still reaches 0.545 accuracy, but EEGNet reaches 0.236 with
+weak validation behavior and near-zero F1 for `right_hand` and `tongue`. Pooled
+confusion patterns show that errors concentrate around the hand pair and the
+feet/tongue pair for both models; this is reported as observed model behavior,
+not as a biological claim.
 
 ## Repository Layout
 
@@ -197,13 +216,15 @@ and separate accuracy and macro-F1 comparison figures.
 │   ├── run_csp_lda.py
 │   ├── run_eegnet.py
 │   ├── analyze_cross_session.py
-│   └── compare_models.py
+│   ├── compare_models.py
+│   └── analyze_errors.py
 ├── results/
 │   ├── data_validation/
 │   ├── preprocessing/
 │   ├── csp_lda/
 │   ├── eegnet/
-│   └── comparison/
+│   ├── comparison/
+│   └── error_analysis/
 ├── data/                   # local dataset cache, not committed
 └── .gitignore
 ```
