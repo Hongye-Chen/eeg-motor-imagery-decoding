@@ -9,18 +9,18 @@
 
 ![Subject-wise scores](subject_wise_scores.png)
 
-| Subject | Test acc | Macro-F1 | Val acc (best) | Best epoch | Chance |
-| --- | --- | --- | --- | --- | --- |
-| 01 | 0.722 | 0.719 | 0.828 | 198 | 0.25 |
-| 02 | 0.420 | 0.421 | 0.638 | 159 | 0.25 |
-| 03 | 0.868 | 0.863 | 0.966 | 165 | 0.25 |
-| 04 | 0.465 | 0.460 | 0.586 | 297 | 0.25 |
-| 05 | 0.288 | 0.268 | 0.397 | 191 | 0.25 |
-| 06 | 0.455 | 0.450 | 0.603 | 199 | 0.25 |
-| 07 | 0.236 | 0.181 | 0.328 | 1 | 0.25 |
-| 08 | 0.698 | 0.696 | 0.879 | 197 | 0.25 |
-| 09 | 0.774 | 0.776 | 0.879 | 169 | 0.25 |
-| **mean +/- std** | 0.547 +/- 0.224 | 0.537 +/- 0.237 | | | |
+| Subject | Test acc | Macro-F1 | Train acc (final) | Val acc (best) | Best epoch | Chance |
+| --- | --- | --- | --- | --- | --- | --- |
+| 01 | 0.722 | 0.719 | 0.996 | 0.828 | 198 | 0.25 |
+| 02 | 0.420 | 0.421 | 0.974 | 0.638 | 159 | 0.25 |
+| 03 | 0.868 | 0.863 | 0.996 | 0.966 | 165 | 0.25 |
+| 04 | 0.465 | 0.460 | 0.991 | 0.586 | 297 | 0.25 |
+| 05 | 0.288 | 0.268 | 0.939 | 0.397 | 191 | 0.25 |
+| 06 | 0.455 | 0.450 | 0.974 | 0.603 | 199 | 0.25 |
+| 07 | 0.236 | 0.181 | 0.952 | 0.328 | 1 | 0.25 |
+| 08 | 0.698 | 0.696 | 1.000 | 0.879 | 197 | 0.25 |
+| 09 | 0.774 | 0.776 | 1.000 | 0.879 | 169 | 0.25 |
+| **mean +/- std** | 0.547 +/- 0.224 | 0.537 +/- 0.237 | | | | |
 
 ## Comparison vs CSP + LDA
 
@@ -102,6 +102,9 @@
 ## Notes
 
 - Same preprocessing, split, seed, and metrics as the CSP + LDA baseline, so the two are directly comparable.
+- 'Train acc (final)' is the end-of-training training accuracy (how much the model memorised the training
+  session); 'Val acc (best)' is the peak validation accuracy at the early-stopping epoch. A large
+  Train(final) - Val(best) gap indicates overfitting. Full per-epoch curves are in `subject_XX/training_log.csv`.
 - EEGNet inputs are per-channel z-scored using training-session statistics only; the validation split and
   early stopping use the training session only - the `1test` session is untouched during training.
 - EEGNet is not required to beat CSP + LDA; results are preserved as-is. Likely drivers of any gap:

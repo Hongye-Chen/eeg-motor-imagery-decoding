@@ -59,7 +59,16 @@ def _read_csp_scores(csp_dir: Path) -> dict:
 def _write_subject_scores_csv(briefs, path: Path) -> None:
     """Flat per-subject EEGNet scores (superset of the CSP schema for comparison)."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    header = ["subject", "accuracy", "macro_f1", "val_accuracy_best", "best_epoch", "epochs_ran", "chance_level"]
+    header = [
+        "subject",
+        "accuracy",
+        "macro_f1",
+        "train_accuracy_final",
+        "val_accuracy_best",
+        "best_epoch",
+        "epochs_ran",
+        "chance_level",
+    ]
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(header)
@@ -69,6 +78,7 @@ def _write_subject_scores_csv(briefs, path: Path) -> None:
                     int(b["subject"]),
                     f"{float(b['accuracy']):.6f}",
                     f"{float(b['macro_f1']):.6f}",
+                    f"{float(b['train_accuracy_final']):.6f}",
                     f"{float(b['val_accuracy_best']):.6f}",
                     int(b["best_epoch"]),
                     int(b["epochs_ran"]),
@@ -105,19 +115,19 @@ def _write_markdown(summary: dict, path: Path) -> None:
         lines += [f"![Subject-wise scores]({subject_png})", ""]
 
     lines += [
-        "| Subject | Test acc | Macro-F1 | Val acc (best) | Best epoch | Chance |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Subject | Test acc | Macro-F1 | Train acc (final) | Val acc (best) | Best epoch | Chance |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for b in summary["subjects"]:
         lines.append(
             f"| {b['subject']:02d} | {b['accuracy']:.3f} | {b['macro_f1']:.3f} "
-            f"| {b['val_accuracy_best']:.3f} | {b['best_epoch']} | {b['chance_level']:.2f} |"
+            f"| {b['train_accuracy_final']:.3f} | {b['val_accuracy_best']:.3f} | {b['best_epoch']} | {b['chance_level']:.2f} |"
         )
     agg = summary.get("aggregate") or {}
     if agg.get("n_subjects", 0) > 1:
         lines.append(
             f"| **mean +/- std** | {agg['accuracy_mean']:.3f} +/- {agg['accuracy_std']:.3f} "
-            f"| {agg['macro_f1_mean']:.3f} +/- {agg['macro_f1_std']:.3f} | | | |"
+            f"| {agg['macro_f1_mean']:.3f} +/- {agg['macro_f1_std']:.3f} | | | | |"
         )
 
     comp = summary.get("comparison")
@@ -161,6 +171,9 @@ def _write_markdown(summary: dict, path: Path) -> None:
         "## Notes",
         "",
         "- Same preprocessing, split, seed, and metrics as the CSP + LDA baseline, so the two are directly comparable.",
+        "- 'Train acc (final)' is the end-of-training training accuracy (how much the model memorised the training",
+        "  session); 'Val acc (best)' is the peak validation accuracy at the early-stopping epoch. A large",
+        "  Train(final) - Val(best) gap indicates overfitting. Full per-epoch curves are in `subject_XX/training_log.csv`.",
         "- EEGNet inputs are per-channel z-scored using training-session statistics only; the validation split and",
         "  early stopping use the training session only - the `1test` session is untouched during training.",
         "- EEGNet is not required to beat CSP + LDA; results are preserved as-is. Likely drivers of any gap:",
@@ -387,6 +400,7 @@ def main() -> int:
                 "subject": int(subject),
                 "accuracy": metrics["accuracy"],
                 "macro_f1": metrics["macro_f1"],
+                "train_accuracy_final": float(history[-1]["train_acc"]),
                 "val_accuracy_best": float(best_rec["val_acc"]),
                 "best_epoch": int(best_epoch),
                 "epochs_ran": len(history),
