@@ -199,6 +199,32 @@ confusion patterns show that errors concentrate around the hand pair and the
 feet/tongue pair for both models; this is reported as observed model behavior,
 not as a biological claim.
 
+## Signal-Processing Sensitivity
+
+An optional CSP + LDA sensitivity analysis changes one signal-processing factor
+at a time while preserving the same subjects, `0train -> 1test` split, model,
+and metrics as the main baseline.
+
+```powershell
+python scripts/analyze_sensitivity.py
+```
+
+Excluding the first 0.5 s after the cue produced a modest exploratory change:
+the 0.5-4.0 s window reached **0.638** mean accuracy versus **0.606** for the
+full 0-4.0 s reference and improved 8 of 9 subjects. Frequency-band narrowing
+offered no consistent overall gain: 8-30 Hz was essentially unchanged, the
+beta-only band was slightly lower on average with strong subject variation, and
+the mu-only band was lower overall.
+
+These conditions were compared on the held-out test session, so the best
+observed condition is a post-hoc sensitivity result, not a training-selected
+replacement for the main protocol. Detailed tables and figures are under
+`results/sensitivity/`.
+
+![CSP + LDA time-window sensitivity](results/sensitivity/time_window_comparison.png)
+
+![CSP + LDA frequency-band sensitivity](results/sensitivity/frequency_band_comparison.png)
+
 ## Repository Layout
 
 ```text
@@ -217,14 +243,16 @@ not as a biological claim.
 │   ├── run_eegnet.py
 │   ├── analyze_cross_session.py
 │   ├── compare_models.py
-│   └── analyze_errors.py
+│   ├── analyze_errors.py
+│   └── analyze_sensitivity.py
 ├── results/
 │   ├── data_validation/
 │   ├── preprocessing/
 │   ├── csp_lda/
 │   ├── eegnet/
 │   ├── comparison/
-│   └── error_analysis/
+│   ├── error_analysis/
+│   └── sensitivity/
 ├── data/                   # local dataset cache, not committed
 └── .gitignore
 ```
