@@ -1,14 +1,7 @@
-"""Reusable preprocessing workflow for BNCI2014_001 motor-imagery decoding.
+"""Preprocessing for BNCI2014_001 motor-imagery decoding.
 
-Follows the frozen experiment protocol: 22 EEG channels, 8-32 Hz band-pass,
-[2.0, 6.0] s epoch window, 4-class labels, with session labels preserved for
-cross-session (``0train -> 1test``) evaluation.
-
-Only fixed, per-trial operations are applied here (channel pick, band-pass,
-epoch, label map) - nothing is *fitted* on the data - so this stage introduces
-no train/test leakage. Splitting into train/test (by session) is a pure indexing
-helper; any fitted transform (CSP, scaling) belongs in the model step and must be
-fit on training data only.
+Only fixed transforms are applied here. Data-fitted transforms belong in model
+pipelines after the session split.
 """
 
 from __future__ import annotations
@@ -22,16 +15,10 @@ from .config import CLASSES, DEFAULT_CONFIG, LABEL_MAP, PreprocessingConfig
 
 
 def configure_dataset_cache(data_dir: str = "data") -> str:
-    """Point the MOABB/MNE download cache at a project-relative folder.
+    """Configure a project-relative MOABB/MNE cache.
 
-    A *relative* path is used deliberately: MOABB's path sanitiser rewrites ``:``
-    across the whole path, which on Windows corrupts an absolute drive letter
-    (``C:\\`` -> ``C-\\``) and dumps data into the CWD. Call this with the CWD at
-    the project root before loading any subject.
-
-    Returns the project-relative cache path (e.g. ``data/MNE-bnci-data``) so it
-    can be printed/recorded without leaking a machine-specific absolute path; the
-    data is still located at runtime via the relative env vars + project-root CWD.
+    MOABB path sanitization can corrupt Windows drive letters. A relative cache
+    also keeps recorded result paths independent of the local machine.
     """
     Path(data_dir).mkdir(parents=True, exist_ok=True)
     os.environ["MNE_DATA"] = data_dir
@@ -109,12 +96,7 @@ def load_subject(subject: int, config: PreprocessingConfig = DEFAULT_CONFIG):
 
 
 def split_by_session(X: np.ndarray, y: np.ndarray, meta, config: PreprocessingConfig = DEFAULT_CONFIG):
-    """Leakage-free split into ``(X_train, y_train, X_test, y_test)`` by session.
-
-    This is pure boolean indexing - no statistics are computed - so test data
-    cannot influence training. Train = ``config.train_session`` (``0train``),
-    test = ``config.test_session`` (``1test``).
-    """
+    """Split into train and test sessions without fitting any transforms."""
     sessions = np.asarray(meta["session"]).astype(str)
     present = set(np.unique(sessions))
     expected = {config.train_session, config.test_session}
@@ -129,7 +111,7 @@ def split_by_session(X: np.ndarray, y: np.ndarray, meta, config: PreprocessingCo
 
 
 def summarize_subject(subject: int, X: np.ndarray, y: np.ndarray, meta, config: PreprocessingConfig = DEFAULT_CONFIG) -> dict:
-    """Build a small, JSON-serialisable summary (shapes + class/session counts)."""
+    """Build a JSON-serialisable summary of shapes and class/session counts."""
     sessions = np.asarray(meta["session"]).astype(str)
 
     def _counts(mask: np.ndarray | None = None) -> dict[str, int]:

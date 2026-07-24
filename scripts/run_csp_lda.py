@@ -1,29 +1,4 @@
-"""Train & evaluate the CSP + LDA baseline on BNCI2014_001 (cross-session).
-
-Run inside the BCI env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/run_csp_lda.py --subjects 1                    # single subject
-    python scripts/run_csp_lda.py --subjects 1 2 3 4 5 6 7 8 9    # all subjects
-
-For each subject this uses the reusable ``eeg_bci.preprocessing`` workflow to
-build protocol-compliant epochs (22 EEG ch, 8-32 Hz, [2, 6] s, 4 classes),
-trains a CSP + LDA pipeline on the ``0train`` session, and evaluates on the
-held-out ``1test`` session. It reports accuracy, macro-F1 and a confusion
-matrix. A 5-fold stratified CV on the training session only is reported as a
-secondary, leakage-free diagnostic (it never touches the test session).
-
-Outputs under ``results/csp_lda/``:
-  - subject_XX/metrics.json     (settings, seed, hyperparams, all metrics)
-  - subject_XX/predictions.csv  (per-trial true vs predicted)
-  - subject_XX/confusion_matrix.png
-  - summary.json / summary.md   (per-subject table; mean/std across subjects)
-  - subject_scores.csv          (flat per-subject scores for later comparison)
-  - subject_wise_scores.png     (across-subject accuracy / macro-F1 bar chart)
-
-Raw EEG and model-ready arrays are NOT written to Git - only the small results.
-"""
+"""Train and evaluate CSP + LDA across BNCI2014_001 sessions."""
 
 from __future__ import annotations
 
@@ -190,7 +165,7 @@ def main() -> int:
         X, y, meta = load_subject(subject, config)
         X_train, y_train, X_test, y_test = split_by_session(X, y, meta, config)
 
-        # Secondary, leakage-free diagnostic: CV on the TRAINING session only.
+        # Keep diagnostic cross-validation within the training session.
         cv = StratifiedKFold(n_splits=args.cv_folds, shuffle=True, random_state=seed)
         cv_scores = cross_val_score(
             build_csp_lda(args.n_components, reg, random_state=seed),
@@ -201,7 +176,6 @@ def main() -> int:
             n_jobs=1,
         )
 
-        # Headline metric: fit on 0train, evaluate on held-out 1test.
         pipe = build_csp_lda(args.n_components, reg, random_state=seed)
         pipe.fit(X_train, y_train)
         y_pred = pipe.predict(X_test)
@@ -268,7 +242,6 @@ def main() -> int:
             flush=True,
         )
 
-        # Do not hide poor results: if near chance, print a diagnostic checklist.
         if metrics["accuracy"] < 0.35:
             print("  [DIAGNOSTIC] test accuracy is near chance - check these before changing the method:", flush=True)
             print(f"    - label map        : {LABEL_MAP}", flush=True)
@@ -277,8 +250,7 @@ def main() -> int:
             print(f"    - train class cnts : {_class_counts(y_train)}", flush=True)
             print(f"    - test  class cnts : {_class_counts(y_test)}", flush=True)
 
-    # Sample std (ddof=1) is the conventional "std across subjects"; guard the
-    # single-subject case (ddof=1 on one value is undefined) by falling back to 0.
+    # Sample standard deviation is undefined for a single subject.
     n_subjects = len(args.subjects)
     std_ddof = 1 if n_subjects > 1 else 0
     aggregate = {
@@ -305,7 +277,6 @@ def main() -> int:
         "aggregate": aggregate,
     }
 
-    # Subject-wise machine-readable scores + across-subject performance figure.
     scores_csv_rel = "subject_scores.csv"
     save_subject_scores_csv(per_subject_brief, out_dir / scores_csv_rel)
     subject_fig_rel = None
@@ -349,7 +320,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except SystemExit:
         raise
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== CSP+LDA ERROR (exact traceback) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)

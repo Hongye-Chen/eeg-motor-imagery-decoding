@@ -1,10 +1,4 @@
-"""Configuration for the BNCI2014_001 motor-imagery preprocessing workflow.
-
-Values mirror the frozen first-version experiment protocol. The canonical,
-machine-readable copy lives in ``configs/preprocessing.yaml``; this module loads
-it (falling back to identical built-in defaults) and exposes a typed config plus
-the explicit class-label mapping used everywhere downstream.
-"""
+"""Configuration for the BNCI2014_001 preprocessing workflow."""
 
 from __future__ import annotations
 
@@ -14,8 +8,7 @@ from typing import Optional
 
 import yaml
 
-# Explicit, ordered 4-class label mapping (class name -> integer code). These
-# integer codes are the project-wide contract and must stay stable.
+# Class codes form a stable contract across preprocessing, training, and evaluation.
 LABEL_MAP: dict[str, int] = {"left_hand": 0, "right_hand": 1, "feet": 2, "tongue": 3}
 INV_LABEL_MAP: dict[int, str] = {code: name for name, code in LABEL_MAP.items()}
 CLASSES: list[str] = [INV_LABEL_MAP[i] for i in range(len(INV_LABEL_MAP))]
@@ -23,7 +16,7 @@ CLASSES: list[str] = [INV_LABEL_MAP[i] for i in range(len(INV_LABEL_MAP))]
 
 @dataclass(frozen=True)
 class PreprocessingConfig:
-    """Typed, immutable preprocessing settings (mirrors the protocol)."""
+    """Immutable preprocessing settings."""
 
     dataset: str = "BNCI2014_001"
     n_classes: int = 4
@@ -49,11 +42,10 @@ DEFAULT_CONFIG = PreprocessingConfig()
 
 
 def load_config(path: str | Path | None = None) -> PreprocessingConfig:
-    """Load preprocessing config from YAML, falling back to protocol defaults.
+    """Load YAML settings, using defaults when the file is unavailable.
 
-    Unknown keys are ignored. The YAML ``label_map`` (if present) is validated
-    against :data:`LABEL_MAP`; a mismatch raises rather than silently changing
-    the class codes, per the experiment protocol.
+    Unknown keys are ignored. A supplied ``label_map`` must match
+    :data:`LABEL_MAP`.
     """
     if path is None:
         return DEFAULT_CONFIG

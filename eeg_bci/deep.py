@@ -1,16 +1,7 @@
-"""Deep-learning training utilities for the EEGNet baseline.
+"""Training utilities for the EEGNet baseline.
 
-Kept separate from the classical pipeline so the traditional path never imports
-torch. Everything torch-related is imported lazily inside functions, so
-``import eeg_bci`` stays cheap and the CSP + LDA workflow does not depend on a
+Torch imports remain local so the classical pipeline does not require the
 deep-learning stack.
-
-The training loop is a small, explicit PyTorch loop around braindecode's
-``EEGNetv4`` model (built in :func:`eeg_bci.models.build_eegnet`). braindecode
-models output logits, so we optimise :class:`torch.nn.CrossEntropyLoss`. A
-validation set carved from the *training session only* drives early stopping and
-best-weight restoration; the held-out test session is never touched during
-training, preserving the leakage-free cross-session protocol.
 """
 
 from __future__ import annotations
@@ -22,7 +13,7 @@ import numpy as np
 
 
 def resolve_device(requested: str = "auto") -> str:
-    """Return a concrete torch device string ("cuda" or "cpu")."""
+    """Resolve ``"auto"``, rejecting unavailable CUDA requests."""
     import torch
 
     if requested == "auto":
@@ -43,10 +34,10 @@ def set_seeds(seed: int, cuda: bool) -> None:
     torch.manual_seed(seed)
     if cuda:
         torch.cuda.manual_seed_all(seed)
-        # Soft determinism: reproducible without risking "no deterministic algo" errors.
+        # Avoid nondeterministic cuDNN algorithm selection.
         torch.backends.cudnn.deterministic = True
         torch.backends.cudnn.benchmark = False
-    # braindecode's helper (best-effort; safe if the signature differs by version).
+    # Keep braindecode's RNG state aligned with the other libraries.
     try:
         from braindecode.util import set_random_seeds
 
@@ -56,13 +47,7 @@ def set_seeds(seed: int, cuda: bool) -> None:
 
 
 def standardize_by_train(X_train, X_val, X_test, eps: float = 1e-7):
-    """Per-channel z-score using **training** statistics only (leakage-free).
-
-    Stats are computed over trials and time for each EEG channel on ``X_train``
-    and then applied unchanged to ``X_val`` and ``X_test``. EEG epochs are on a
-    micro-volt scale, so this input scaling is important for stable NN training;
-    it uses no validation/test information.
-    """
+    """Standardize every split with per-channel training statistics."""
     mean = X_train.mean(axis=(0, 2), keepdims=True)
     std = X_train.std(axis=(0, 2), keepdims=True) + eps
 
@@ -88,18 +73,10 @@ def train_eegnet(
     monitor: str = "val_acc",
     seed: int = 42,
 ):
-    """Train EEGNet with AdamW + early stopping on a validation metric.
+    """Train EEGNet and restore the best validation checkpoint.
 
-    ``monitor`` selects the model-selection / early-stopping signal:
-    ``"val_acc"`` (maximise, default) or ``"val_loss"`` (minimise). Validation
-    accuracy is the more reliable signal on this small, noisy validation set: the
-    cross-entropy val loss bottoms out very early and then rises even while
-    accuracy keeps improving, so selecting on val loss restores an undertrained
-    model.
-
-    Returns ``(model, history, best_epoch)`` where ``model`` has the best-monitored
-    weights restored and ``history`` is a list of per-epoch dicts with
-    ``train_loss/train_acc/val_loss/val_acc``.
+    ``monitor`` may be ``"val_acc"`` (maximized) or ``"val_loss"`` (minimized).
+    Returns ``(model, history, best_epoch)``.
     """
     if monitor not in {"val_acc", "val_loss"}:
         raise ValueError(f"monitor must be 'val_acc' or 'val_loss', got {monitor!r}.")
@@ -245,7 +222,7 @@ def plot_training_curve(
     """Save a two-panel training curve (loss and accuracy vs epoch)."""
     import matplotlib
 
-    matplotlib.use("Agg")  # headless / no GUI
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     epochs = [h["epoch"] for h in history]

@@ -1,11 +1,4 @@
-"""Shared evaluation utilities (metrics + result/figure I/O).
-
-Kept model-agnostic so CSP+LDA, an optional CSP+SVM, and EEGNet all report the
-exact same numbers and figures, per the experiment protocol: accuracy, macro-F1,
-per-class F1, and a confusion matrix. The confusion matrix is always computed
-over the full, fixed label set (code order) so rows/columns stay stable even if
-a class is absent from the predictions.
-"""
+"""Metrics and result writers shared by all models."""
 
 from __future__ import annotations
 
@@ -19,11 +12,7 @@ from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
 
 def compute_metrics(y_true, y_pred, classes: Sequence[str]) -> dict:
-    """Accuracy, macro-F1, per-class F1, and the confusion matrix.
-
-    Labels are fixed to ``range(len(classes))`` (the project-wide code order) so
-    the confusion matrix is comparable across subjects and models.
-    """
+    """Compute metrics with a fixed class order across all result sets."""
     y_true = np.asarray(y_true)
     y_pred = np.asarray(y_pred)
     labels = list(range(len(classes)))
@@ -44,10 +33,9 @@ def compute_metrics(y_true, y_pred, classes: Sequence[str]) -> dict:
 
 def plot_confusion_matrix(cm, classes: Sequence[str], path, title: str) -> Path:
     """Save a labelled confusion-matrix heatmap (counts + row-normalised %)."""
-    # Imported lazily so importing this module never forces a matplotlib backend.
     import matplotlib
 
-    matplotlib.use("Agg")  # headless / no GUI
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     cm = np.asarray(cm, dtype=float)
@@ -110,11 +98,7 @@ def save_predictions_csv(y_true, y_pred, classes: Sequence[str], path) -> Path:
 
 
 def save_subject_scores_csv(subject_briefs: Sequence[dict], path) -> Path:
-    """Write one flat row per subject (accuracy, macro-F1, train-CV, chance).
-
-    Designed as the machine-readable table for later model comparison (e.g. the
-    upcoming EEGNet results), so it is intentionally simple and stable.
-    """
+    """Write one stable, machine-readable row per subject."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     header = [
@@ -150,16 +134,10 @@ def plot_subject_scores(
     std_accuracy: float | None = None,
     title: str = "Subject-wise performance",
 ) -> Path:
-    """Grouped bar chart of per-subject accuracy and macro-F1.
-
-    Adds a dashed mean-accuracy line and a dotted chance line; the title carries
-    the mean (+/- std) accuracy across subjects. Useful for showing the large
-    between-subject variability that is characteristic of motor-imagery BCI.
-    """
-    # Imported lazily so importing this module never forces a matplotlib backend.
+    """Plot per-subject accuracy and macro-F1."""
     import matplotlib
 
-    matplotlib.use("Agg")  # headless / no GUI
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     subjects = [f"{int(b['subject']):02d}" for b in subject_briefs]
@@ -205,12 +183,7 @@ def save_model_comparison_csv(
     model_a: str = "csp_lda",
     model_b: str = "eegnet",
 ) -> Path:
-    """Write a per-subject two-model comparison table.
-
-    Each row is a dict with ``subject``, ``a_acc``, ``a_f1`` (model A) and
-    ``b_acc``, ``b_f1`` (model B). Deltas are ``model_b - model_a``, so a positive
-    value means model B is better on that subject.
-    """
+    """Write a per-subject comparison, with deltas defined as model B minus A."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     header = [
@@ -250,18 +223,10 @@ def plot_model_comparison(
     chance_level: float = 0.25,
     title: Optional[str] = None,
 ) -> Path:
-    """Grouped bar chart of a per-subject metric for two models.
-
-    ``metric`` is ``"accuracy"`` (uses row keys ``a_acc``/``b_acc``) or
-    ``"macro_f1"`` (uses ``a_f1``/``b_f1``). Draws a dashed mean line per model
-    plus a dotted chance line so the two baselines are directly comparable at a
-    glance. When ``title`` is ``None`` a sensible default is derived from the
-    metric.
-    """
-    # Imported lazily so importing this module never forces a matplotlib backend.
+    """Plot a subject-wise comparison for accuracy or macro-F1."""
     import matplotlib
 
-    matplotlib.use("Agg")  # headless / no GUI
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     metric_map = {

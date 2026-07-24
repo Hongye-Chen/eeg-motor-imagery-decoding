@@ -1,12 +1,4 @@
-"""Reusable EEG motor-imagery decoding utilities for BNCI2014_001.
-
-:mod:`eeg_bci.preprocessing` builds protocol-compliant, model-ready epochs
-``(X, y)`` with session labels preserved for leakage-free cross-session
-evaluation. :mod:`eeg_bci.config` holds the typed settings and label mapping.
-:mod:`eeg_bci.models` builds the CSP+LDA baseline and the EEGNet model,
-:mod:`eeg_bci.deep` holds the (lazy-torch) EEGNet training utilities, and
-:mod:`eeg_bci.evaluation` computes the shared metrics / figures used by both.
-"""
+"""Utilities for BNCI2014_001 motor-imagery decoding."""
 
 from .config import (
     CLASSES,

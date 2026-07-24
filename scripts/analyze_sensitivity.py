@@ -1,44 +1,4 @@
-"""Optional CSP + LDA signal-processing sensitivity analysis (Step 12A).
-
-Run inside the BCI env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/analyze_sensitivity.py                       # all 9 subjects
-    python scripts/analyze_sensitivity.py --subjects 1 3 9      # a subset
-
-OPTIONAL EXTENSION - this does NOT replace the main benchmark. It is a small,
-one-variable-at-a-time sensitivity check using the same CSP + LDA model
-(n_components=8, reg=None), same subjects, same `0train -> 1test` cross-session
-split, same metrics (accuracy, macro-F1), and the same seed as Step 7. No EEGNet,
-no tuning, no multi-seed, and no per-subject rescue for S5/S7.
-
-Two independent sweeps, each changing exactly one factor around the Step 7
-baseline (full 0-4 s window after cue, 8-32 Hz):
-
-  Sweep A - time window (band fixed at 8-32 Hz), seconds AFTER the cue:
-    full 0.0-4.0 s (reference), 0.5-2.5 s, 0.5-4.0 s, 1.0-4.0 s
-    Implemented by band-passing/epoching the baseline window once per subject
-    (via the reusable workflow) and cropping the sample axis - numerically
-    identical to re-epoching the sub-window, but transparent and fast.
-
-  Sweep B - frequency band (window fixed at the full 0-4 s), Hz:
-    8-32 (reference), mu 8-12, beta 13-30, mu+beta 8-30
-    Implemented by re-running the workflow with the band swapped (MOABB
-    re-filters from the local cache; no re-download).
-
-Both sweeps share the same reference condition (full window, 8-32 Hz), which
-should reproduce the Step 7 mean accuracy as an internal consistency check.
-
-Outputs under results/sensitivity/ (kept separate from the main results):
-  - sensitivity_time_window.csv / sensitivity_frequency_band.csv (subject-wise)
-  - sensitivity_summary.json     (per-condition mean/std + definitions + provenance)
-  - time_window_comparison.png / frequency_band_comparison.png
-  - summary.md                   (short, modest, data-driven interpretation)
-
-Existing result folders (csp_lda, eegnet, comparison, error_analysis) are never
-modified. If a subject fails to load, the script stops with a clear message.
-"""
+"""Run time-window and frequency-band sensitivity analyses for CSP + LDA."""
 
 from __future__ import annotations
 
@@ -54,13 +14,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(PROJECT_ROOT)
 
-# Baseline (Step 7) reference and the frozen sweep grids.
+# Reference protocol shared by both sweeps.
 REFERENCE_BAND = (8.0, 32.0)
-BASELINE_TMIN = 2.0  # dataset cue onset (s); epoch starts here, so "after cue" == offset from tmin
+BASELINE_TMIN = 2.0  # Cue onset in dataset time.
 BASELINE_TMAX = 6.0
 BASELINE_SFREQ = 250.0
 
-# (label, seconds-after-cue start, end). The first entry is the shared reference.
+# Label, start, and end in seconds after cue onset.
 TIME_WINDOWS = [
     ("full_0.0_4.0", 0.0, 4.0),
     ("w_0.5_2.5", 0.5, 2.5),
@@ -69,7 +29,7 @@ TIME_WINDOWS = [
 ]
 TIME_REFERENCE = TIME_WINDOWS[0][0]
 
-# (label, fmin, fmax). The first entry is the shared reference (== full-window ref).
+# Label and frequency bounds in hertz.
 FREQ_BANDS = [
     ("band_8_32", 8.0, 32.0),
     ("mu_8_12", 8.0, 12.0),
@@ -80,11 +40,7 @@ FREQ_REFERENCE = FREQ_BANDS[0][0]
 
 
 def crop_window(X, start_after_cue: float, end_after_cue: float, sfreq: float):
-    """Crop the sample axis to [start, end] seconds after the cue (epoch start).
-
-    The baseline epoch starts at the cue, so ``start_after_cue`` is an offset from
-    sample 0. The end sample is included (matching ``n = (end-start)*sfreq + 1``).
-    """
+    """Crop to an inclusive interval measured from cue onset."""
     start = int(round(start_after_cue * sfreq))
     end = int(round(end_after_cue * sfreq)) + 1
     start = max(0, start)
@@ -139,9 +95,6 @@ def _describe_delta(delta: float) -> str:
     return "a sizeable change (still one dataset, interpret cautiously)"
 
 
-# --------------------------------------------------------------------------- #
-# Plots                                                                        #
-# --------------------------------------------------------------------------- #
 def plot_sweep(labels, acc_means, acc_stds, f1_means, f1_stds, path, title, chance, ref_index):
     import matplotlib
 
@@ -175,9 +128,6 @@ def plot_sweep(labels, acc_means, acc_stds, f1_means, f1_stds, path, title, chan
     return path
 
 
-# --------------------------------------------------------------------------- #
-# CSV / markdown writers                                                       #
-# --------------------------------------------------------------------------- #
 def write_csv(path: Path, header: list, rows: list) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -318,9 +268,6 @@ def write_markdown(path: Path, ctx: dict) -> Path:
     return path
 
 
-# --------------------------------------------------------------------------- #
-# Main                                                                         #
-# --------------------------------------------------------------------------- #
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Optional CSP+LDA time-window / frequency-band sensitivity analysis (Step 12A)."
@@ -364,7 +311,6 @@ def main() -> int:
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Optional read-only consistency reference from Step 7.
     step7_acc = None
     step7_path = Path(args.csp_dir) / "summary.json"
     if step7_path.is_file():
@@ -413,7 +359,6 @@ def main() -> int:
             band_scores[label][subject] = (acc, f1)
             print(f"    {label:14s} {fmin:.0f}-{fmax:.0f} Hz  acc={acc:.3f}  f1={f1:.3f}", flush=True)
 
-    # --- aggregate ---
     ref_agg = aggregate_scores(time_scores[TIME_REFERENCE], np)
     ref_acc = ref_agg["accuracy_mean"]
 
@@ -468,7 +413,6 @@ def main() -> int:
     best_time = max(time_conditions, key=lambda c: c["accuracy_mean"])
     best_band = max(band_conditions, key=lambda c: c["accuracy_mean"])
 
-    # --- console rollup ---
     print("-" * 70)
     print("Time window (band 8-32 Hz):")
     for c in time_conditions:
@@ -486,7 +430,6 @@ def main() -> int:
         print(f"Consistency : reference {ref_acc:.3f} vs Step 7 {step7_acc:.3f} (d={ref_acc - step7_acc:+.3f})")
     print("-" * 70)
 
-    # --- write CSVs ---
     write_csv(
         out_dir / "sensitivity_time_window.csv",
         [
@@ -522,7 +465,6 @@ def main() -> int:
         ],
     )
 
-    # --- figures ---
     figure_note = "skipped (--no-plot)"
     if not args.no_plot:
         plot_sweep(
@@ -549,7 +491,6 @@ def main() -> int:
         )
         figure_note = "written"
 
-    # --- markdown + json ---
     ctx = {
         "chance": chance,
         "n_subjects": ref_agg["n"],
@@ -619,7 +560,7 @@ if __name__ == "__main__":
     except FileNotFoundError as exc:
         print(f"\nRESULT: MISSING INPUT - {exc}", file=sys.stderr)
         sys.exit(1)
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== SENSITIVITY ANALYSIS ERROR (exact traceback) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)

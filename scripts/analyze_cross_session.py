@@ -1,46 +1,4 @@
-"""Cross-session stability analysis for the CSP + LDA baseline (Step 8).
-
-Run inside the BCI env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/analyze_cross_session.py
-
-This is an ANALYSIS-ONLY step. It does not train, tune, or change anything: it
-reads the saved Step 7 CSP + LDA results (which already used the protocol
-cross-session split - train on ``0train``, test on the held-out ``1test``
-session) and uses the train-CV vs held-out-test gap as a diagnostic proxy for
-cross-session transfer.
-
-For every subject it reports:
-  - held-out test accuracy and macro-F1 (cross-session),
-  - training-session 5-fold CV accuracy (mean +/- std) - a within-session,
-    leakage-free reference,
-  - generalization gap = train_cv_accuracy_mean - test_accuracy
-    (gap > 0: lower held-out-test score than train-CV reference; gap <= 0:
-    held-out-test score is at least as high as the train-CV reference).
-
-Each subject is tagged with a transparent, threshold-based pattern so the two
-BCI failure modes are separated (raw numbers always take precedence):
-  - "session shift"         : high within-session CV but a large positive gap,
-  - "weak separability"     : low within-session CV *and* low test accuracy,
-  - "small gap / stable transfer": small or negative gap,
-  - "moderate"              : anything else.
-
-Inputs (must already exist; produced by scripts/run_csp_lda.py):
-  - results/csp_lda/summary.json          (primary source of all subjects)
-  - results/csp_lda/subject_scores.csv    (cross-checked if present)
-  - results/csp_lda/subject_XX/metrics.json (cross-checked if present)
-
-Outputs under results/csp_lda/:
-  - cross_session_gaps.csv     (per-subject gaps + pattern; machine-readable)
-  - cross_session_gap.png      (train-CV vs test bars + per-subject gap bars)
-  - cross_session_analysis.md  (concise, honest written summary)
-
-No subject is dropped. Weak subjects are documented as part of BCI variability,
-not removed. If a required result file is missing the script asks you to run the
-Step 7 baseline first - it never retrains here.
-"""
+"""Analyze cross-session stability from saved CSP + LDA results."""
 
 from __future__ import annotations
 
@@ -56,7 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(PROJECT_ROOT)
 
-# Transparent tagging thresholds (also printed into the markdown for honesty).
+# Fixed thresholds recorded in the generated report.
 WEAK_CV_THRESHOLD = 0.55
 WEAK_TEST_THRESHOLD = 0.50
 SHIFT_GAP_THRESHOLD = 0.12
@@ -67,11 +25,10 @@ _TOL = 1e-6
 
 
 def classify_pattern(test_acc: float, train_cv_mean: float, gap: float) -> str:
-    """Tag a subject's cross-session behaviour with documented thresholds.
+    """Classify stability using the fixed thresholds.
 
-    Precedence (first match wins): weak separability -> session shift ->
-    small gap / stable transfer -> moderate. The precedence matters: a subject that
-    is weak *within* session is labelled by that root cause, not by its gap.
+    Weak separability takes precedence because a low within-session score makes
+    the transfer gap less informative.
     """
     if train_cv_mean < WEAK_CV_THRESHOLD and test_acc < WEAK_TEST_THRESHOLD:
         return "weak separability"
@@ -83,7 +40,7 @@ def classify_pattern(test_acc: float, train_cv_mean: float, gap: float) -> str:
 
 
 def load_summary(results_dir: Path) -> dict:
-    """Load the required Step 7 summary; instruct (never retrain) if missing."""
+    """Load the saved CSP + LDA summary."""
     summary_path = results_dir / "summary.json"
     if not summary_path.is_file():
         raise FileNotFoundError(
@@ -99,7 +56,7 @@ def load_summary(results_dir: Path) -> dict:
 
 
 def build_records(summary: dict) -> list[dict]:
-    """Turn the summary's per-subject entries into gap records (sorted by id)."""
+    """Build per-subject gap records sorted by subject."""
     records: list[dict] = []
     for entry in summary["subjects"]:
         test_acc = float(entry["accuracy"])
@@ -123,11 +80,7 @@ def build_records(summary: dict) -> list[dict]:
 
 
 def cross_check(records: list[dict], results_dir: Path) -> list[str]:
-    """Verify the summary agrees with subject_scores.csv and each metrics.json.
-
-    Returns a list of human-readable warnings (empty means everything matched).
-    Purely a data-integrity guard; it never alters the analysis.
-    """
+    """Return consistency warnings for the auxiliary result files."""
     warnings: list[str] = []
     by_subject = {r["subject"]: r for r in records}
 
@@ -166,7 +119,7 @@ def cross_check(records: list[dict], results_dir: Path) -> list[str]:
 
 
 def summarize(records: list[dict], np) -> dict:
-    """Aggregate stats + highlight subjects, computed from the gap records."""
+    """Compute aggregate statistics and subject highlights."""
     n = len(records)
     ddof = 1 if n > 1 else 0  # sample std across subjects (matches Step 7)
 
@@ -199,7 +152,7 @@ def summarize(records: list[dict], np) -> dict:
 
 
 def write_gaps_csv(records: list[dict], path: Path) -> Path:
-    """Machine-readable per-subject gap table (stable schema for the report)."""
+    """Write the per-subject gap table."""
     path.parent.mkdir(parents=True, exist_ok=True)
     header = [
         "subject",
@@ -229,11 +182,11 @@ def write_gaps_csv(records: list[dict], path: Path) -> Path:
 
 
 def plot_gaps(records: list[dict], path: Path, *, chance_level: float, mean_gap: float, split_label: str) -> Path:
-    """Two-panel figure: (a) train-CV vs held-out test, (b) per-subject gap."""
+    """Plot train-CV, held-out accuracy, and their difference."""
     import matplotlib
     from matplotlib.patches import Patch
 
-    matplotlib.use("Agg")  # headless / no GUI
+    matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import numpy as np
 
@@ -248,7 +201,6 @@ def plot_gaps(records: list[dict], path: Path, *, chance_level: float, mean_gap:
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(max(7.0, 1.1 * n + 2.0), 7.8))
 
-    # Panel A: within-session CV vs held-out cross-session test.
     ax1.bar(
         x - width / 2, cv_mean, width, yerr=cv_std, capsize=3,
         label="Train CV (within-session)", color="tab:green",
@@ -263,7 +215,6 @@ def plot_gaps(records: list[dict], path: Path, *, chance_level: float, mean_gap:
     ax1.legend(fontsize=8, ncol=3, loc="upper right")
     ax1.grid(axis="y", alpha=0.3)
 
-    # Panel B: generalization gap per subject (positive = worse cross-session).
     colors = ["tab:red" if g > 0 else "tab:green" for g in gaps]
     ax2.bar(x, gaps, color=colors)
     ax2.axhline(0.0, color="black", lw=1.0)
@@ -533,7 +484,6 @@ def main() -> int:
         csv_rel=csv_rel,
     )
 
-    # Also persist the machine-readable aggregate + highlights next to the report.
     save_obj = {
         "analysis": "cross_session_stability",
         "source_summary": (results_dir / "summary.json").as_posix(),
@@ -572,10 +522,9 @@ if __name__ == "__main__":
     except SystemExit:
         raise
     except FileNotFoundError as exc:
-        # Missing Step 7 outputs: give a clear, actionable message (no traceback).
         print(f"\nRESULT: MISSING INPUT - {exc}", file=sys.stderr)
         sys.exit(1)
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== CROSS-SESSION ANALYSIS ERROR (exact traceback) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)

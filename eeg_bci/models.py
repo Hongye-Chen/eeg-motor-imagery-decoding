@@ -1,11 +1,6 @@
 """Model builders for BNCI2014_001 motor-imagery decoding.
 
-The first traditional baseline is CSP + LDA: Common Spatial Patterns spatially
-filter the band-passed EEG into log-variance features, then Linear Discriminant
-Analysis classifies them. CSP is *fitted* (it uses the training labels), so it
-lives in the model step and must be fit on the training session only - never on
-the held-out test session. Wrapping CSP and LDA in one scikit-learn ``Pipeline``
-makes that guarantee structural: ``fit`` only ever sees training data.
+CSP and LDA share a pipeline so fitted transforms remain inside training folds.
 """
 
 from __future__ import annotations
@@ -26,22 +21,19 @@ def build_csp_lda(
     Parameters
     ----------
     n_components : int
-        Number of CSP spatial filters / log-variance features. Fixed default of
-        8 for the first 4-class baseline; deliberately not tuned.
+        Number of CSP spatial filters and log-variance features.
     reg : float | str | None
         Covariance regularisation forwarded to :class:`mne.decoding.CSP`
         (e.g. ``"ledoit_wolf"`` or ``"oas"``, or a float shrinkage). ``None``
         uses the empirical covariance.
     random_state : int
-        Recorded for reproducibility. CSP (eigendecomposition) and LDA (svd)
-        are deterministic, so this mainly documents the run.
+        Ignored; CSP and LDA are deterministic with these settings.
 
     Returns
     -------
     sklearn.pipeline.Pipeline
         ``csp -> lda``. Fit on training data only; ``predict`` on the test set.
     """
-    # Imported lazily so that `import eeg_bci` does not pull in MNE.
     from mne.decoding import CSP
 
     csp = CSP(
@@ -70,11 +62,9 @@ def build_eegnet(
     kernel_length: int = 64,
     drop_prob: float = 0.25,
 ) -> Any:
-    """Build braindecode's EEGNet / EEGNetv4 (EEGNet-8,2) for 4-class motor imagery.
+    """Build braindecode's EEGNet model.
 
-    Uses the mature braindecode implementation rather than a hand-rolled network.
-    braindecode (>= 0.8) models output raw class **logits**, so train the returned
-    module with :class:`torch.nn.CrossEntropyLoss` (not NLLLoss / log-softmax).
+    The returned module emits logits for use with cross-entropy loss.
 
     Parameters
     ----------
@@ -83,20 +73,17 @@ def build_eegnet(
     n_classes : int
         Number of motor-imagery classes (4 here).
     F1, D, F2, kernel_length, drop_prob :
-        Standard EEGNet hyper-parameters. Defaults reproduce EEGNet-8,2
-        (``F2=None`` -> ``F1 * D = 16``); deliberately not tuned for the baseline.
+        EEGNet hyperparameters. With the defaults, ``F2`` resolves to 16.
 
     Returns
     -------
     torch.nn.Module
         A braindecode EEGNet module expecting input ``(batch, n_chans, n_times)``.
     """
-    # Imported lazily so that `import eeg_bci` does not pull in torch/braindecode.
-    # braindecode renamed ``EEGNetv4`` -> ``EEGNet``; prefer the new name and fall
-    # back to the old alias so this works across braindecode versions.
+    # EEGNet was named EEGNetv4 in older braindecode releases.
     try:
         from braindecode.models import EEGNet as _EEGNet
-    except ImportError:  # older braindecode
+    except ImportError:
         from braindecode.models import EEGNetv4 as _EEGNet
 
     return _EEGNet(

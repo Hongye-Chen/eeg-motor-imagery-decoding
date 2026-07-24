@@ -1,31 +1,4 @@
-"""Train & evaluate an EEGNet baseline on BNCI2014_001 (cross-session).
-
-Run inside the BCI env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/run_eegnet.py --subjects 1                    # debug one subject
-    python scripts/run_eegnet.py --subjects 1 2 3 4 5 6 7 8 9    # subject-wise
-
-EEGNet uses the *same* protocol as the CSP + LDA baseline so the two are directly
-comparable: the reusable ``eeg_bci.preprocessing`` workflow (22 EEG ch, 8-32 Hz,
-[2, 6] s, 4 classes), the same ``0train -> 1test`` cross-session split, the same
-random seed, and the same ``eeg_bci.evaluation`` metrics.
-
-Model: braindecode ``EEGNet`` (EEGNet-8,2). Training: Adam + cross-entropy on
-logits, with a stratified validation split of the *training session only* driving
-early stopping and best-weight restoration; the ``1test`` session is never seen
-during training. EEG inputs are per-channel z-scored using training statistics
-only (leakage-free).
-
-Outputs under ``results/eegnet/`` (mirrors ``results/csp_lda/``):
-  - subject_XX/metrics.json / predictions.csv / confusion_matrix.png
-  - subject_XX/training_log.csv / training_curve.png
-  - summary.json / summary.md / subject_scores.csv / subject_wise_scores.png
-  - comparison_vs_csp_lda.csv / comparison_vs_csp_lda.png (if CSP results exist)
-
-Raw EEG and model-ready arrays are NOT written to Git - only the small results.
-"""
+"""Train and evaluate EEGNet across BNCI2014_001 sessions."""
 
 from __future__ import annotations
 
@@ -42,7 +15,7 @@ os.chdir(PROJECT_ROOT)
 
 
 def _read_csp_scores(csp_dir: Path) -> dict:
-    """Read per-subject CSP+LDA accuracy/macro-F1 from its subject_scores.csv."""
+    """Return per-subject CSP + LDA accuracy and macro-F1 scores."""
     path = csp_dir / "subject_scores.csv"
     if not path.is_file():
         return {}
@@ -57,7 +30,7 @@ def _read_csp_scores(csp_dir: Path) -> dict:
 
 
 def _write_subject_scores_csv(briefs, path: Path) -> None:
-    """Flat per-subject EEGNet scores (superset of the CSP schema for comparison)."""
+    """Write one row of EEGNet metrics per subject."""
     path.parent.mkdir(parents=True, exist_ok=True)
     header = [
         "subject",
@@ -297,7 +270,7 @@ def main() -> int:
         X, y, meta = load_subject(subject, config)
         X_train, y_train, X_test, y_test = split_by_session(X, y, meta, config)
 
-        # Validation split from the TRAINING session only (1test stays held out).
+        # Derive validation data from training; keep the test session held out.
         X_tr, X_val, y_tr, y_val = train_test_split(
             X_train,
             y_train,
@@ -305,7 +278,7 @@ def main() -> int:
             random_state=seed,
             stratify=y_train,
         )
-        # Per-channel standardization from the training portion only (leakage-free).
+        # Fit channel standardization on the training subset only.
         X_tr, X_val, X_test_std = standardize_by_train(X_tr, X_val, X_test)
 
         print(f"[subject {subject}] training EEGNet on {device} ...", flush=True)
@@ -422,7 +395,7 @@ def main() -> int:
             print(f"    - train/val/test n : {X_tr.shape[0]}/{X_val.shape[0]}/{X_test.shape[0]}", flush=True)
             print(f"    - best/last val acc: {best_rec['val_acc']:.3f}/{history[-1]['val_acc']:.3f}", flush=True)
 
-    # Sample std (ddof=1) across subjects; fall back to 0 for a single subject.
+    # Sample standard deviation is undefined for a single subject.
     n_subjects = len(args.subjects)
     std_ddof = 1 if n_subjects > 1 else 0
     aggregate = {
@@ -434,7 +407,6 @@ def main() -> int:
         "std_ddof": std_ddof,
     }
 
-    # Comparison vs CSP + LDA (only for subjects present in both result sets).
     csp_scores = _read_csp_scores(Path(args.csp_dir))
     comparison = None
     comp_rows = []
@@ -554,7 +526,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except SystemExit:
         raise
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== EEGNET ERROR (exact traceback) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)

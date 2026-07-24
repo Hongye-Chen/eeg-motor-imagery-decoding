@@ -1,21 +1,4 @@
-"""Validate the BNCI2014_001 (BCI Competition IV-2a) motor imagery dataset.
-
-Run inside the `BCI` env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/validate_dataset.py --subjects 1
-
-What it does (no model training):
-  * downloads / loads the dataset via MOABB (cached under ~/mne_data),
-  * inspects subjects, sessions/runs, EEG channel count + names, sampling rate,
-  * extracts model-ready epochs (X) and labels (y) via the MotorImagery paradigm,
-  * summarises the 4 MI classes and trial counts per class / per session,
-  * saves a JSON + Markdown summary and a sample EEG-epoch / PSD figure under
-    results/data_validation/.
-
-Raw EEG data is NOT written into the repository; only the summary + figure are.
-"""
+"""Validate the BNCI2014_001 motor-imagery dataset."""
 
 from __future__ import annotations
 
@@ -29,11 +12,11 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # headless / no GUI
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-# Published ground truth for BNCI2014_001 / BCI Competition IV-2a.
+# Expected values from BCI Competition IV-2a.
 EXPECTED = {
     "n_subjects": 9,
     "n_sessions": 2,
@@ -64,7 +47,6 @@ def _plot_subject(raw, epochs, labels, subject: int, fig_dir: Path) -> Path:
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
 
-    # (1) one sample motor-imagery epoch (model-ready, band-passed).
     ex = epochs.copy().pick(motor)
     d = ex.get_data(copy=True)[0] * 1e6  # (n_motor, n_times) in microvolts
     t = ex.times
@@ -77,7 +59,6 @@ def _plot_subject(raw, epochs, labels, subject: int, fig_dir: Path) -> Path:
     axes[0].set_yticks([])
     axes[0].set_title(f"Subject {subject}: sample MI epoch (label: {labels[0]})")
 
-    # (2) PSD of the raw (unfiltered) signal -> natural mu/beta structure.
     spec = raw.copy().pick(motor).compute_psd(fmin=1, fmax=45, verbose="ERROR")
     psds, freqs = spec.get_data(return_freqs=True)  # (n_motor, n_freqs)
     for i, ch in enumerate(motor):
@@ -100,7 +81,6 @@ def _plot_subject(raw, epochs, labels, subject: int, fig_dir: Path) -> Path:
 def validate_subject(dataset, paradigm, subject: int, fig_dir: Path, make_plot: bool) -> dict:
     result: dict = {"subject": subject}
 
-    # --- raw inspection (true channels / sampling rate) ---
     data = dataset.get_data(subjects=[subject])[subject]
     sessions = list(data.keys())
     runs_per_session = {s: list(data[s].keys()) for s in sessions}
@@ -123,7 +103,6 @@ def validate_subject(dataset, paradigm, subject: int, fig_dir: Path, make_plot: 
         }
     )
 
-    # --- model-ready epochs + labels via the paradigm ---
     epochs, labels, meta = paradigm.get_data(dataset, subjects=[subject], return_epochs=True)
     X = epochs.get_data(copy=True)  # (n_trials, n_channels, n_times)
     classes, counts = np.unique(labels, return_counts=True)
@@ -231,16 +210,11 @@ def main() -> int:
     parser.add_argument("--no-plot", action="store_true", help="Skip figure generation.")
     args = parser.parse_args()
 
-    # Always run from the project root so the relative cache/result paths resolve
-    # to the same place regardless of where the script is launched from.
+    # Resolve relative data and output paths from the project root.
     project_root = Path(__file__).resolve().parents[1]
     os.chdir(project_root)
 
-    # Point the MOABB/MNE download cache at a project-local, RELATIVE folder.
-    # MOABB's _sanitize_path replaces ':' across the whole path, which on Windows
-    # turns an absolute cache path (C:\...) into a broken relative one (C-\...),
-    # dumping data into the CWD. A relative path has no ':' to mangle, so the
-    # cache stays inside the project (and is git-ignored).
+    # MOABB path sanitization can corrupt absolute Windows paths.
     Path(args.data_dir).mkdir(parents=True, exist_ok=True)
     os.environ["MNE_DATA"] = args.data_dir
     os.environ["MNE_DATASETS_BNCI_PATH"] = args.data_dir
@@ -322,7 +296,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except SystemExit:
         raise
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== VALIDATION ERROR (exact traceback for diagnosis) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)

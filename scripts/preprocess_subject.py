@@ -1,17 +1,4 @@
-"""Build & verify protocol-compliant model-ready epochs for BNCI2014_001.
-
-Run inside the BCI env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/preprocess_subject.py --subjects 1
-
-For each subject this uses the reusable ``eeg_bci.preprocessing`` workflow to
-produce ``(X, y)`` - 22 EEG channels, 8-32 Hz, [2, 6] s, 4 classes - prints the
-shapes and explicit label map, demonstrates the leakage-free ``0train -> 1test``
-split, and writes a small JSON + Markdown summary under ``results/preprocessing/``.
-Model-ready arrays and raw EEG are NOT written to Git (only the summary is).
-"""
+"""Build and validate model-ready BNCI2014_001 epochs."""
 
 from __future__ import annotations
 
@@ -149,7 +136,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except SystemExit:
         raise
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== PREPROCESSING ERROR (exact traceback) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)

@@ -1,40 +1,4 @@
-"""Model comparison and result aggregation: CSP + LDA vs EEGNet (Step 10).
-
-Run inside the BCI env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/compare_models.py
-
-This is an ANALYSIS-ONLY step. It does not train, tune, drop subjects, or modify
-any existing raw result file. It reads the saved per-model summaries produced by
-scripts/run_csp_lda.py (Step 7) and scripts/run_eegnet.py (Step 9) - both already
-evaluated subject-wise on the protocol cross-session split (train on ``0train``,
-test on the held-out ``1test`` session) - verifies that the two models were
-evaluated under an identical protocol, and consolidates them into a single,
-report-ready comparison layer.
-
-Each model's own per-subject accuracy / macro-F1 (full precision) is the source
-of truth. The freshly computed deltas are cross-checked against EEGNet's
-already-saved ``comparison`` block so existing artifacts are reused when correct
-rather than silently recomputed.
-
-Inputs (must already exist):
-  - results/csp_lda/summary.json                (Step 7 CSP + LDA)
-  - results/eegnet/summary.json                 (Step 9 EEGNet)
-  - results/csp_lda/cross_session_analysis.json (optional; adds gap + pattern)
-
-Outputs under results/comparison/:
-  - model_comparison.csv    (per-subject: both models + deltas EEGNet - CSP)
-  - model_comparison.json   (unified machine-readable summary + protocol check)
-  - accuracy_comparison.png (two-model, subject-wise test accuracy)
-  - macro_f1_comparison.png (two-model, subject-wise macro-F1)
-  - model_comparison.md     (concise, interpreted written summary)
-
-No subject is dropped and no protocol is changed to make either model look
-better. If a required summary is missing the script asks you to run the matching
-baseline first; it never retrains here.
-"""
+"""Compare saved CSP + LDA and EEGNet results."""
 
 from __future__ import annotations
 
@@ -50,8 +14,8 @@ sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(PROJECT_ROOT)
 
 _TOL = 1e-6
-_ACC_XCHECK_TOL = 1e-4  # EEGNet's saved comparison block stores CSP acc at 6 dp
-_TIE_EPS = 0.02  # |delta accuracy| <= this is called a near-tie in prose
+_ACC_XCHECK_TOL = 1e-4  # Saved CSP scores are rounded to six decimals.
+_TIE_EPS = 0.02
 
 # Protocol fields that must match for a fair head-to-head comparison.
 _PREP_KEYS = (
@@ -73,7 +37,7 @@ _PREP_KEYS = (
 
 
 def load_summary(path: Path) -> dict:
-    """Load a model ``summary.json`` or fail with an actionable message."""
+    """Load a model summary."""
     if not path.is_file():
         raise FileNotFoundError(
             f"Missing results file: {path.as_posix()}. Run the matching baseline "
@@ -95,11 +59,7 @@ def subject_scores(summary: dict) -> dict:
 
 
 def verify_protocol(csp: dict, eeg: dict):
-    """Compare the two summaries. Returns (checks, critical_failures).
-
-    ``checks`` is a list of ``(name, ok, detail)``; ``critical_failures`` is the
-    subset whose mismatch would invalidate a head-to-head comparison.
-    """
+    """Return protocol checks and the subset that invalidates comparison."""
     checks: list = []
     critical: list = []
 
@@ -148,7 +108,7 @@ def verify_protocol(csp: dict, eeg: dict):
 
 
 def build_rows(csp: dict, eeg: dict, cross: dict) -> list:
-    """Per-subject unified rows (CSP = model A, EEGNet = model B)."""
+    """Combine both models' scores into per-subject rows."""
     csp_sc = subject_scores(csp)
     eeg_sc = subject_scores(eeg)
     rows = []
@@ -184,7 +144,7 @@ def build_rows(csp: dict, eeg: dict, cross: dict) -> list:
 
 
 def cross_check_comparison(rows: list, eeg: dict) -> list:
-    """Confirm freshly computed values match EEGNet's saved comparison block."""
+    """Compare computed values with EEGNet's saved comparison block."""
     warnings: list = []
     comp = eeg.get("comparison")
     if not comp:
@@ -213,7 +173,7 @@ def cross_check_comparison(rows: list, eeg: dict) -> list:
 
 
 def load_cross_session(path: Path) -> dict:
-    """subject id -> {generalization_gap, pattern} (optional; empty if absent)."""
+    """Load optional cross-session gap metadata by subject."""
     if not path.is_file():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -309,7 +269,7 @@ _BETTER_LABEL = {"csp_lda": "CSP+LDA", "eegnet": "EEGNet", "tie": "tie"}
 
 
 def subject_json_rows(rows: list) -> list:
-    """Clean, explicit per-subject rows for the machine-readable JSON."""
+    """Convert internal rows to the public JSON schema."""
     out = []
     for r in rows:
         out.append(
@@ -345,7 +305,7 @@ def write_markdown(
     figure_rels: dict,
     csv_rel: str,
 ) -> Path:
-    """Write the concise, interpreted comparison report."""
+    """Write the comparison report."""
     csp = stats["csp_lda"]
     eeg = stats["eegnet"]
     delta = stats["delta_eegnet_minus_csp"]
@@ -566,7 +526,6 @@ def main() -> int:
           f"CSP + LDA {stats['csp_lda_wins']}/{stats['n_subjects']}, ties {stats['ties']}")
     print("-" * 70)
 
-    # --- Write outputs (only after protocol PASS) ---------------------------
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_rel = "model_comparison.csv"
     save_model_comparison_csv(rows, out_dir / csv_rel, model_a="csp_lda", model_b="eegnet")
@@ -663,7 +622,7 @@ if __name__ == "__main__":
     except FileNotFoundError as exc:
         print(f"\nRESULT: MISSING INPUT - {exc}", file=sys.stderr)
         sys.exit(1)
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== MODEL COMPARISON ERROR (exact traceback) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)

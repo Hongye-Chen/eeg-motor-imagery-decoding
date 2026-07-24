@@ -1,43 +1,4 @@
-"""Error analysis and confusion-matrix study for CSP + LDA vs EEGNet (Step 11).
-
-Run inside the BCI env (Python 3.11):
-
-    conda deactivate
-    conda activate BCI
-    python scripts/analyze_errors.py
-
-This is an ANALYSIS-ONLY step. It does not train, tune, drop subjects, or modify
-any existing file under results/csp_lda, results/eegnet, or results/comparison. It
-reads the saved per-subject predictions, metrics, and confusion matrices (plus the
-Step 8 cross-session gaps) and produces an error-analysis layer beyond raw
-accuracy: subject difficulty ranking, pooled class-confusion patterns, a per-class
-CSP-vs-EEGNet comparison, a trial-level agreement study, and a focused Subject-7
-EEGNet failure case study.
-
-Inputs (must already exist):
-  - results/csp_lda/summary.json + subject_XX/{metrics.json, predictions.csv}
-  - results/eegnet/summary.json + subject_XX/{metrics.json, predictions.csv,
-    training_log.csv}
-  - results/csp_lda/cross_session_analysis.json   (Step 8 gaps; reused, not recomputed)
-
-Outputs under results/error_analysis/:
-  - summary.md                     (concise, honest, review-ready result artifact)
-  - error_analysis.json            (machine-readable rollup)
-  - subject_ranking.csv            (per-subject accuracy, delta, Step 8 gap/pattern, ranks)
-  - perclass_f1_by_model.csv       (mean per-class F1 per model + delta)
-  - confusion_pooled_csp_lda.csv   (pooled 4x4 counts; rows = true, cols = pred)
-  - confusion_pooled_eegnet.csv    (pooled 4x4 counts; rows = true, cols = pred)
-  - model_agreement.csv            (per-subject CSP/EEGNet agreement breakdown)
-  - pooled_confusion_csp_lda.png / pooled_confusion_eegnet.png
-  - perclass_f1_comparison.png
-  - subject_accuracy_diff.png
-  - s7_confusion_side_by_side.png
-  - s7_eegnet_training_curve.png
-
-No subject is dropped and no conclusion is invented: every statement is backed by
-the saved numbers. If a required file is missing the script asks you to run the
-matching baseline first; it never retrains here.
-"""
+"""Analyze saved CSP + LDA and EEGNet predictions and metrics."""
 
 from __future__ import annotations
 
@@ -54,12 +15,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 os.chdir(PROJECT_ROOT)
 
 DEFAULT_CLASSES = ("left_hand", "right_hand", "feet", "tongue")
-S7 = 7  # focused case-study subject
+S7 = 7
 
 
-# --------------------------------------------------------------------------- #
-# Loading (read-only)                                                          #
-# --------------------------------------------------------------------------- #
 def load_json(path: Path) -> dict:
     if not path.is_file():
         raise FileNotFoundError(
@@ -113,7 +71,7 @@ def load_predictions(model_dir: Path, subject: int):
 
 
 def load_cross_session(path: Path) -> dict:
-    """subject -> {gap, pattern} from Step 8 (empty if the file is absent)."""
+    """Load saved cross-session gap metadata by subject."""
     if not path.is_file():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -142,9 +100,6 @@ def read_training_log(path: Path) -> list:
     return hist
 
 
-# --------------------------------------------------------------------------- #
-# Analysis                                                                     #
-# --------------------------------------------------------------------------- #
 def rank_subjects(subjects: dict) -> list:
     rows = [
         {"subject": sid, "accuracy": d["accuracy"], "macro_f1": d["macro_f1"]}
@@ -296,9 +251,6 @@ def build_s7_case(csp_dir: Path, eeg_dir: Path, cross: dict, subject: int = S7) 
     }
 
 
-# --------------------------------------------------------------------------- #
-# Plots (self-contained; matplotlib Agg)                                       #
-# --------------------------------------------------------------------------- #
 def plot_perclass_f1(classes, csp_vals, eeg_vals, path, title):
     import matplotlib
 
@@ -394,9 +346,6 @@ def plot_two_confusions(cm_a, cm_b, classes, title_a, title_b, path, suptitle):
     return path
 
 
-# --------------------------------------------------------------------------- #
-# CSV writers                                                                  #
-# --------------------------------------------------------------------------- #
 def write_csv(path: Path, header: list, rows: list) -> Path:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -418,9 +367,6 @@ def write_confusion_csv(path: Path, pooled, classes: list) -> Path:
     return path
 
 
-# --------------------------------------------------------------------------- #
-# Markdown report                                                              #
-# --------------------------------------------------------------------------- #
 def write_markdown(path: Path, ctx: dict) -> Path:
     classes = ctx["classes"]
     csp_rank = ctx["csp_rank"]
@@ -535,7 +481,6 @@ def write_markdown(path: Path, ctx: dict) -> Path:
     else:
         lines += ["Per-trial agreement unavailable (predictions.csv missing).", ""]
 
-    # --- S7 case study ---
     csp7 = s7["csp"]
     eeg7 = s7["eegnet"]
     cs7 = s7["cross_session"]
@@ -600,9 +545,6 @@ def write_markdown(path: Path, ctx: dict) -> Path:
     return path
 
 
-# --------------------------------------------------------------------------- #
-# Main                                                                         #
-# --------------------------------------------------------------------------- #
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Error analysis / confusion study for the saved CSP+LDA and EEGNet results (Step 11)."
@@ -670,7 +612,6 @@ def main() -> int:
         subjects, key=lambda s: csp["subjects"][s]["accuracy"] + eeg["subjects"][s]["accuracy"]
     )
 
-    # ---- console summary ----
     print("=" * 70)
     print("BNCI2014_001 - Error analysis: CSP + LDA vs EEGNet (Step 11)")
     print("=" * 70)
@@ -702,7 +643,6 @@ def main() -> int:
             print(f"  - {w}")
     print("-" * 70)
 
-    # ---- write outputs ----
     out_dir.mkdir(parents=True, exist_ok=True)
 
     write_csv(
@@ -864,7 +804,7 @@ if __name__ == "__main__":
     except FileNotFoundError as exc:
         print(f"\nRESULT: MISSING INPUT - {exc}", file=sys.stderr)
         sys.exit(1)
-    except Exception:  # noqa: BLE001 - record the exact error for diagnosis
+    except Exception:  # noqa: BLE001
         print("\n=== ERROR ANALYSIS ERROR (exact traceback) ===", file=sys.stderr)
         traceback.print_exc()
         sys.exit(2)
