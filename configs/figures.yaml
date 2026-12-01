@@ -1,0 +1,25 @@
+# Figure style for scripts/plot_eegnet.py and scripts/compare_models.py.
+# Sizes are [width, height] in inches; a PNG is width*dpi x height*dpi pixels.
+common:
+  dpi: 150
+  font_size: 10
+  chance_color: "#7f7f7f"
+  mean_color: "#000000"
+  confusion_cmap: Blues
+  seed_colors: ["#1f77b4", "#ff7f0e", "#2ca02c"]  # in the order of "seeds" in summary.json
+plot_eegnet:
+  bar_color: "#c6dbef"
+  train_color: "#005f73"
+  validation_color: "#ee9b00"
+  sizes:
+    subject_accuracy: [8, 4]
+    training_curves: [12, 10]
+    validation_loss: [12, 10]
+    confusion_matrices: [12, 11]
+compare_models:
+  model_colors:
+    csp_lda: "#005F73"
+    eegnet: "#ee9b00"
+  sizes:
+    accuracy_comparison: [9, 4.5]
+    confusion_comparison: [10, 4.5]

@@ -203,22 +203,22 @@ def plot_gaps(records: list[dict], path: Path, *, chance_level: float, mean_gap:
 
     ax1.bar(
         x - width / 2, cv_mean, width, yerr=cv_std, capsize=3,
-        label="Train CV (within-session)", color="tab:green",
+        label="Within-session", color="#005f73",
     )
-    ax1.bar(x + width / 2, test_acc, width, label="Held-out test (cross-session)", color="tab:blue")
-    ax1.axhline(chance_level, ls=":", lw=1.2, color="grey", label=f"chance = {chance_level:.2f}")
+    ax1.bar(x + width / 2, test_acc, width, label="Held-out test", color="#ee9b00")
+    ax1.axhline(chance_level, ls=":", lw=1.2, color="#001219", label=f"chance = {chance_level:.2f}")
     ax1.set_xticks(x)
     ax1.set_xticklabels(subjects)
     ax1.set_ylabel("Accuracy")
     ax1.set_ylim(0.0, 1.0)
-    ax1.set_title(f"Within-session CV vs held-out test ({split_label})")
+    ax1.set_title(f"Within-session CV vs held-out test")
     ax1.legend(fontsize=8, ncol=3, loc="upper right")
     ax1.grid(axis="y", alpha=0.3)
 
-    colors = ["tab:red" if g > 0 else "tab:green" for g in gaps]
+    colors = ["#219ebc" if g > 0 else "#9b2226" for g in gaps]
     ax2.bar(x, gaps, color=colors)
-    ax2.axhline(0.0, color="black", lw=1.0)
-    mean_line = ax2.axhline(mean_gap, ls="--", lw=1.2, color="tab:purple", label=f"mean gap = {mean_gap:+.3f}")
+    # ax2.axhline(0.0, color="black", lw=1.0)
+    mean_line = ax2.axhline(mean_gap, ls="--", lw=1.2, color="#001219", label=f"mean gap = {mean_gap:+.3f}")
     for i, g in enumerate(gaps):
         ax2.text(i, g + (0.006 if g >= 0 else -0.006), f"{g:+.2f}", ha="center",
                  va="bottom" if g >= 0 else "top", fontsize=8)
@@ -231,8 +231,6 @@ def plot_gaps(records: list[dict], path: Path, *, chance_level: float, mean_gap:
     ax2.set_title("Generalization gap per subject")
     ax2.legend(
         handles=[
-            Patch(color="tab:red", label="gap > 0 (worse cross-session)"),
-            Patch(color="tab:green", label="gap <= 0 (test >= train-CV ref.)"),
             mean_line,
         ],
         fontsize=8, loc="upper right",

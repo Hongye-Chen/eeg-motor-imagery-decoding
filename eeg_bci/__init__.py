@@ -9,7 +9,6 @@ from .config import (
     load_config,
 )
 from .deep import (
-    plot_training_curve,
     predict_eegnet,
     resolve_device,
     save_training_log_csv,
@@ -20,10 +19,8 @@ from .deep import (
 from .evaluation import (
     compute_metrics,
     plot_confusion_matrix,
-    plot_model_comparison,
     plot_subject_scores,
     save_json,
-    save_model_comparison_csv,
     save_predictions_csv,
     save_subject_scores_csv,
 )
@@ -31,7 +28,9 @@ from .models import build_csp_lda, build_eegnet, eegnet_effective_f2
 from .preprocessing import (
     configure_dataset_cache,
     load_subject,
+    load_subject_ems,
     split_by_session,
+    split_by_session_last_run_val,
     summarize_subject,
 )
 
@@ -44,17 +43,17 @@ __all__ = [
     "load_config",
     "configure_dataset_cache",
     "load_subject",
+    "load_subject_ems",
     "split_by_session",
+    "split_by_session_last_run_val",
     "summarize_subject",
     "build_csp_lda",
     "build_eegnet",
     "eegnet_effective_f2",
     "compute_metrics",
     "plot_confusion_matrix",
-    "plot_model_comparison",
     "plot_subject_scores",
     "save_json",
-    "save_model_comparison_csv",
     "save_predictions_csv",
     "save_subject_scores_csv",
     "resolve_device",
@@ -63,5 +62,4 @@ __all__ = [
     "train_eegnet",
     "predict_eegnet",
     "save_training_log_csv",
-    "plot_training_curve",
 ]

@@ -1,101 +1,74 @@
-# EEG Motor Imagery BCI Decoding
+# Motor Imagery EEG Decoding Across Sessions
 
-This repository implements a subject-wise, cross-session benchmark for
-four-class motor imagery decoding on **BCI Competition IV-2a /
-BNCI2014_001**. It compares a classical CSP + LDA pipeline with EEGNet, then
-examines session transfer, class confusions, subject variability, and
-model-specific failure cases.
+Four-class motor imagery decoding on BCI Competition IV-2a (`BNCI2014_001`),
+comparing CSP + LDA with EEGNet. Each subject gets their own models, trained on
+the first recording session and tested on the second, which was recorded on a
+different day. Results are reported for every subject, not just as an average.
 
-The main protocol trains one model per subject on session `0train` and evaluates
-once on the held-out `1test` session. Fitted preprocessing and model-selection
-statistics are restricted to the training session.
-
-For the full protocol, results, caveats, and references, see the
+The general report, with methods, and all results, is in
 [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md).
 
-## Headline Results
+## Results
 
-| Model | Held-out accuracy | Held-out macro-F1 | Higher by subject |
+| Model | Test accuracy | Test macro-F1 | Subjects with higher accuracy |
 | --- | ---: | ---: | ---: |
-| CSP + LDA | **0.606 +/- 0.147** | **0.575 +/- 0.169** | 7/9 |
-| EEGNet | 0.547 +/- 0.224 | 0.537 +/- 0.237 | 2/9 |
+| CSP + LDA | **0.606 +/- 0.147** | **0.575 +/- 0.169** | 6/9 |
+| EEGNet | 0.546 +/- 0.196 | 0.538 +/- 0.201 | 2/9 |
 
-Values are mean +/- sample standard deviation across nine subjects; chance
-accuracy is 0.25. The mean EEGNet-minus-CSP accuracy difference is -0.058.
-These are descriptive results from one fixed protocol, not a statistical claim
-that one model family is universally superior.
+Values are mean +/- standard deviation over the nine subjects; chance is 0.25.
+Subject 5 was a tie. CSP + LDA is 0.060 ahead on average, but a Wilcoxon
+signed-rank test over the nine subjects gives p = 0.148, so with this few
+subjects the difference isn't reliable.
 
 ![Subject-wise held-out accuracy comparison](results/comparison/accuracy_comparison.png)
 
-Key observations:
+A few things the per-subject results show:
 
-- CSP + LDA is the stronger average baseline in this small-sample
-  cross-session setting.
-- Performance is strongly subject dependent: CSP + LDA accuracy ranges from
-  0.323 to 0.771, while EEGNet ranges from 0.236 to 0.868.
-- Subject 5 is difficult for both models. Subject 7 is the clearest
-  EEGNet-specific failure in this run: CSP + LDA reaches 0.545, while EEGNet
-  reaches 0.236 with a pronounced train-validation overfitting trajectory.
-- Pooled errors concentrate around the left/right-hand pair and the
-  feet/tongue pair for both models.
-- A CSP + LDA time-window sweep found a post-hoc increase from 0.606 to 0.638
-  mean accuracy when the first 0.5 seconds after the cue were excluded. This is
-  exploratory because the conditions were compared on the held-out session.
+- Subjects differ far more than models or seeds do. CSP + LDA ranges from
+  0.323 to 0.771 across subjects and EEGNet from 0.292 to 0.831, while
+  EEGNet's spread over seeds is 0.039 or less for seven of the nine subjects.
+- EEGNet's shortfall comes mostly from subjects 2, 4, and 6, where it is 0.09
+  to 0.24 behind. On subject 3 it is clearly better (0.831 against 0.715).
+- On subjects 2, 4, 5, and 6, EEGNet's training accuracy keeps rising while
+  its validation loss stays close to the chance-level value (ln 4 = 1.386),
+  even though the validation run comes from the same day as the training
+  data. With 240 training trials, it finds nothing that generalizes for these
+  subjects.
+- Both models confuse feet and tongue the most. EEGNet recognizes only 42% of
+  feet trials, against 67% for CSP + LDA.
+
+## How It Works
+
+The dataset has 9 subjects, each with two sessions of 288 trials (72 per
+class: left hand, right hand, feet, tongue), recorded from 22 EEG channels at
+250 Hz. Both models get the same input: an 8-32 Hz band-pass, the 4 s after
+the cue, no resampling, and no EOG channels. 
+
+- CSP + LDA: 8 CSP components, log-variance features, and an LDA classifier,
+  fit on the training session.
+- EEGNet: braindecode's EEGNet (`F1 = 8`, `D = 2`, `F2 = 16`, 0.5 s temporal
+  kernel, dropout 0.5), trained with AdamW on five runs of the training
+  session, with the sixth run used for validation. Each continuous run is
+  standardized with a running mean and variance before the trials are cut
+  out. Every subject is trained with seeds 42, 43, and 44, and the reported
+  score is the mean.
 
 ## Setup
 
-Requires Python 3.11.
+Python 3.11. Install PyTorch first, then the rest:
 
 ```powershell
-conda env create -f environment.yml
-conda activate BCI
+python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+python -m pip install -r requirements.txt
 ```
 
-See [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md) for GPU-specific PyTorch setup
-and exact dependency information.
+The first line is for CUDA 12.6. For CPU-only or another CUDA version, take
+the command from [pytorch.org](https://pytorch.org/get-started/locally/).
+`requirements.txt` pins the versions used for the committed results.
 
-## Dataset and Evaluation Protocol
+## Running
 
-[BCI Competition IV-2a / BNCI2014_001](https://www.bbci.de/competition/iv/) is a
-public four-class motor imagery EEG dataset with:
-
-- 9 subjects.
-- 2 sessions per subject.
-- 22 EEG channels sampled at 250 Hz.
-- 4 classes: left hand, right hand, both feet, and tongue.
-- 576 balanced trials per subject: 288 per session and 72 per class per
-  session.
-
-The frozen main preprocessing configuration uses 22 EEG channels, an 8-32 Hz
-band-pass, the dataset's [2.0, 6.0] s interval (the full 0-4 s imagery period
-after the cue), no resampling, and seed 42. EOG channels are excluded.
-
-CSP and LDA are fit only on `0train`. EEGNet uses a stratified 20% validation
-split from `0train`, computes channel-wise standardization from its optimization
-subset only, and restores the checkpoint with the best validation accuracy.
-The `1test` session is untouched until final evaluation.
-
-## Baseline: CSP + LDA
-
-Common Spatial Patterns produces eight log-variance spatial features, followed
-by SVD-based Linear Discriminant Analysis. No model hyperparameter search is
-performed. A five-fold stratified cross-validation score within `0train` is
-recorded as a diagnostic alongside the held-out result.
-
-## Deep Learning: EEGNet
-
-The compact convolutional baseline uses EEGNet-8,2 (`F1=8`, `D=2`, `F2=16`),
-kernel length 64, dropout 0.25, and AdamW. Early stopping uses training-session
-validation accuracy. The architecture and training settings are fixed across
-subjects rather than tuned to repair individual failures.
-
-EEGNet's recorded final training accuracy is reported only as a trajectory
-diagnostic. The restored validation-selected checkpoint is used for held-out
-prediction.
-
-## Reproduce
-
-From the repository root, after activating the `BCI` environment:
+From the repository root:
 
 ```powershell
 python scripts/validate_dataset.py --subjects 1 2 3 4 5 6 7 8 9
@@ -103,76 +76,37 @@ python scripts/preprocess_subject.py --subjects 1
 python scripts/run_csp_lda.py --subjects 1 2 3 4 5 6 7 8 9
 python scripts/analyze_cross_session.py
 python scripts/run_eegnet.py --subjects 1 2 3 4 5 6 7 8 9
+python scripts/plot_eegnet.py
 python scripts/compare_models.py
-python scripts/analyze_errors.py
 ```
 
-Optional CSP + LDA signal-processing sensitivity:
+`validate_dataset.py` checks the dataset structure and class balance, and on
+the first run downloads the dataset through MOABB into `data/`.
+`preprocess_subject.py` runs the preprocessing on one subject as a check.
+`run_csp_lda.py` and `run_eegnet.py` train and test the models; EEGNet does 27
+runs (9 subjects, 3 seeds). `analyze_cross_session.py` compares CSP + LDA's
+cross-validation accuracy within the training session with its test accuracy.
+`plot_eegnet.py` and `compare_models.py` make the figures and the model
+comparison. Colors, figure sizes, and resolution are set in
+[`configs/figures.yaml`](configs/figures.yaml).
 
-```powershell
-python scripts/analyze_sensitivity.py
-```
-
-The first data command downloads the dataset through MOABB/MNE into the
-project-relative `data/` cache. Raw EEG, cached arrays, and model weights are
-ignored by Git. The small result summaries, predictions, and figures are
-committed and can be inspected without rerunning training.
-
-## Result Artifacts
+## Outputs
 
 - Dataset checks: [`results/data_validation/summary.md`](results/data_validation/summary.md)
 - Preprocessing check: [`results/preprocessing/summary.md`](results/preprocessing/summary.md)
-- CSP + LDA: [`results/csp_lda/summary.md`](results/csp_lda/summary.md)
-- Cross-session diagnostic: [`results/csp_lda/cross_session_analysis.md`](results/csp_lda/cross_session_analysis.md)
-- EEGNet: [`results/eegnet/summary.md`](results/eegnet/summary.md)
-- Consolidated comparison: [`results/comparison/model_comparison.md`](results/comparison/model_comparison.md)
-- Error analysis: [`results/error_analysis/summary.md`](results/error_analysis/summary.md)
-- Exploratory sensitivity: [`results/sensitivity/summary.md`](results/sensitivity/summary.md)
-
-Each result directory also contains machine-readable JSON/CSV artifacts and
-figures.
+- CSP + LDA: [`results/csp_lda/summary.md`](results/csp_lda/summary.md), with the cross-session gap in [`results/csp_lda/cross_session_analysis.md`](results/csp_lda/cross_session_analysis.md)
+- EEGNet: [`results/eegnet/summary.md`](results/eegnet/summary.md), with predictions and training logs for every subject and seed under `results/eegnet/subject_XX/seed_SS/` and figures in [`results/eegnet/figures/`](results/eegnet/figures/)
+- Comparison: [`results/comparison/model_comparison.md`](results/comparison/model_comparison.md)
 
 ## Repository Layout
 
 ```text
 .
-├── README.md
-├── TECHNICAL_REPORT.md
-├── environment.yml
+├── TECHNICAL_REPORT.md   
 ├── requirements.txt
-├── requirements.lock.txt
-├── configs/
-│   └── preprocessing.yaml
-├── eeg_bci/                # reusable package: config, preprocessing, models, deep, evaluation
-├── scripts/
-│   ├── validate_dataset.py
-│   ├── preprocess_subject.py
-│   ├── run_csp_lda.py
-│   ├── run_eegnet.py
-│   ├── analyze_cross_session.py
-│   ├── compare_models.py
-│   ├── analyze_errors.py
-│   └── analyze_sensitivity.py
-├── results/
-│   ├── data_validation/
-│   ├── preprocessing/
-│   ├── csp_lda/
-│   ├── eegnet/
-│   ├── comparison/
-│   ├── error_analysis/
-│   └── sensitivity/
-├── data/                   # local dataset cache, not committed
-└── .gitignore
+├── configs/              preprocessing and figure settings
+├── eeg_bci/              config, preprocessing, models, EEGNet training, metrics
+├── scripts/              
+├── results/              summaries, predictions, metrics, figures
+└── data/                 
 ```
-
-## Scope and Limitations
-
-- Results cover nine subjects from one public dataset using within-subject
-  cross-session evaluation.
-- Models use fixed settings and one random seed; no nested hyperparameter search
-  was performed.
-- The sensitivity analysis is post-hoc and exploratory.
-- This is an offline benchmark, not a real-time or clinical validation.
-
-See [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md) for detailed interpretation,
-reproducibility notes, threats to validity, and references.

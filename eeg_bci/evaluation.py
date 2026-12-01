@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Sequence
 
 import numpy as np
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
@@ -163,99 +163,6 @@ def plot_subject_scores(
     ax.set_xticklabels(subjects)
     ax.set_xlabel("Subject")
     ax.set_ylabel("Score")
-    ax.set_ylim(0.0, 1.0)
-    ax.set_title(title)
-    ax.legend(fontsize=8, ncol=2, loc="upper right")
-    ax.grid(axis="y", alpha=0.3)
-    fig.tight_layout()
-
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(path, dpi=120)
-    plt.close(fig)
-    return path
-
-
-def save_model_comparison_csv(
-    rows: Sequence[dict],
-    path,
-    *,
-    model_a: str = "csp_lda",
-    model_b: str = "eegnet",
-) -> Path:
-    """Write a per-subject comparison, with deltas defined as model B minus A."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    header = [
-        "subject",
-        f"{model_a}_accuracy",
-        f"{model_a}_macro_f1",
-        f"{model_b}_accuracy",
-        f"{model_b}_macro_f1",
-        "accuracy_delta_b_minus_a",
-        "macro_f1_delta_b_minus_a",
-    ]
-    with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(header)
-        for row in rows:
-            writer.writerow(
-                [
-                    int(row["subject"]),
-                    f"{float(row['a_acc']):.6f}",
-                    f"{float(row['a_f1']):.6f}",
-                    f"{float(row['b_acc']):.6f}",
-                    f"{float(row['b_f1']):.6f}",
-                    f"{float(row['b_acc']) - float(row['a_acc']):.6f}",
-                    f"{float(row['b_f1']) - float(row['a_f1']):.6f}",
-                ]
-            )
-    return path
-
-
-def plot_model_comparison(
-    rows: Sequence[dict],
-    path,
-    *,
-    model_a: str = "CSP+LDA",
-    model_b: str = "EEGNet",
-    metric: str = "accuracy",
-    chance_level: float = 0.25,
-    title: Optional[str] = None,
-) -> Path:
-    """Plot a subject-wise comparison for accuracy or macro-F1."""
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
-    metric_map = {
-        "accuracy": ("a_acc", "b_acc", "Test accuracy"),
-        "macro_f1": ("a_f1", "b_f1", "Macro-F1"),
-    }
-    if metric not in metric_map:
-        raise ValueError(f"metric must be 'accuracy' or 'macro_f1', got {metric!r}.")
-    a_key, b_key, ylabel = metric_map[metric]
-    if title is None:
-        title = f"Model comparison ({ylabel.lower()})"
-
-    subjects = [f"{int(r['subject']):02d}" for r in rows]
-    a_vals = np.array([float(r[a_key]) for r in rows])
-    b_vals = np.array([float(r[b_key]) for r in rows])
-    x = np.arange(len(subjects))
-    width = 0.38
-
-    fig, ax = plt.subplots(figsize=(max(6.0, 1.05 * len(subjects) + 2.0), 4.6))
-    ax.bar(x - width / 2, a_vals, width, label=model_a, color="tab:blue")
-    ax.bar(x + width / 2, b_vals, width, label=model_b, color="tab:red")
-    ax.axhline(float(a_vals.mean()), ls="--", lw=1.2, color="tab:blue", label=f"{model_a} mean = {a_vals.mean():.3f}")
-    ax.axhline(float(b_vals.mean()), ls="--", lw=1.2, color="tab:red", label=f"{model_b} mean = {b_vals.mean():.3f}")
-    ax.axhline(chance_level, ls=":", lw=1.2, color="grey", label=f"chance = {chance_level:.2f}")
-
-    ax.set_xticks(x)
-    ax.set_xticklabels(subjects)
-    ax.set_xlabel("Subject")
-    ax.set_ylabel(ylabel)
     ax.set_ylim(0.0, 1.0)
     ax.set_title(title)
     ax.legend(fontsize=8, ncol=2, loc="upper right")

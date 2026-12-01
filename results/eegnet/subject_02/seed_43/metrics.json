@@ -1,0 +1,60 @@
+{
+  "subject": 2,
+  "seed": 43,
+  "training": {
+    "epochs_ran": 114,
+    "best_epoch": 39,
+    "best_val_loss": 1.4883438348770142,
+    "best_val_acc": 0.3125,
+    "final_train_acc": 0.6791666666666667,
+    "final_val_acc": 0.25
+  },
+  "metrics": {
+    "n_test_trials": 288,
+    "accuracy": 0.3055555555555556,
+    "macro_f1": 0.2735707706528031,
+    "per_class_f1": {
+      "left_hand": 0.17307692307692307,
+      "right_hand": 0.4056603773584906,
+      "feet": 0.3660130718954248,
+      "tongue": 0.14953271028037382
+    },
+    "confusion_matrix": [
+      [
+        9,
+        33,
+        23,
+        7
+      ],
+      [
+        8,
+        43,
+        12,
+        9
+      ],
+      [
+        7,
+        26,
+        28,
+        11
+      ],
+      [
+        8,
+        38,
+        18,
+        8
+      ]
+    ],
+    "confusion_matrix_labels": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ],
+    "chance_level": 0.25
+  },
+  "files": {
+    "predictions_csv": "predictions.csv",
+    "training_log_csv": "training_log.csv"
+  }
+}

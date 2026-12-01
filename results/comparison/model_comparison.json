@@ -1,120 +1,183 @@
 {
-  "analysis": "model_comparison",
   "dataset": "BNCI2014_001",
   "models": {
-    "a": "csp_lda",
-    "b": "eegnet"
+    "csp_lda": "CSP + LDA",
+    "eegnet": "EEGNet"
   },
-  "sources": {
-    "csp_lda": "results/csp_lda/summary.json",
-    "eegnet": "results/eegnet/summary.json",
-    "cross_session": "results/csp_lda/cross_session_analysis.json"
+  "inputs": {
+    "csp_lda": "results/csp_lda",
+    "eegnet": "results/eegnet"
   },
-  "session_split": {
-    "train": "0train",
-    "test": "1test"
-  },
+  "eegnet_seeds": [
+    42,
+    43,
+    44
+  ],
   "protocol_check": {
     "passed": true,
-    "n_checks": 18,
-    "n_passed": 18,
-    "n_critical_failures": 0,
-    "checks": [
-      {
-        "name": "subjects",
-        "ok": true,
-        "detail": "CSP=[1, 2, 3, 4, 5, 6, 7, 8, 9] EEGNet=[1, 2, 3, 4, 5, 6, 7, 8, 9]"
-      },
-      {
-        "name": "session_split",
-        "ok": true,
-        "detail": "CSP={'train': '0train', 'test': '1test'} EEGNet={'train': '0train', 'test': '1test'}"
-      },
-      {
-        "name": "random_seed",
-        "ok": true,
-        "detail": "CSP=42 EEGNet=42"
-      },
-      {
-        "name": "preprocessing.dataset",
-        "ok": true,
-        "detail": "CSP='BNCI2014_001' EEGNet='BNCI2014_001'"
-      },
-      {
-        "name": "preprocessing.n_classes",
-        "ok": true,
-        "detail": "CSP=4 EEGNet=4"
-      },
-      {
-        "name": "preprocessing.expected_eeg_channels",
-        "ok": true,
-        "detail": "CSP=22 EEGNet=22"
-      },
-      {
-        "name": "preprocessing.sfreq",
-        "ok": true,
-        "detail": "CSP=250 EEGNet=250"
-      },
-      {
-        "name": "preprocessing.resample",
-        "ok": true,
-        "detail": "CSP=None EEGNet=None"
-      },
-      {
-        "name": "preprocessing.fmin",
-        "ok": true,
-        "detail": "CSP=8.0 EEGNet=8.0"
-      },
-      {
-        "name": "preprocessing.fmax",
-        "ok": true,
-        "detail": "CSP=32.0 EEGNet=32.0"
-      },
-      {
-        "name": "preprocessing.tmin",
-        "ok": true,
-        "detail": "CSP=2.0 EEGNet=2.0"
-      },
-      {
-        "name": "preprocessing.tmax",
-        "ok": true,
-        "detail": "CSP=6.0 EEGNet=6.0"
-      },
-      {
-        "name": "preprocessing.train_session",
-        "ok": true,
-        "detail": "CSP='0train' EEGNet='0train'"
-      },
-      {
-        "name": "preprocessing.test_session",
-        "ok": true,
-        "detail": "CSP='1test' EEGNet='1test'"
-      },
-      {
-        "name": "preprocessing.random_seed",
-        "ok": true,
-        "detail": "CSP=42 EEGNet=42"
-      },
-      {
-        "name": "preprocessing.label_map",
-        "ok": true,
-        "detail": "CSP={'left_hand': 0, 'right_hand': 1, 'feet': 2, 'tongue': 3} EEGNet={'left_hand': 0, 'right_hand': 1, 'feet': 2, 'tongue': 3}"
-      },
-      {
-        "name": "preprocessing.classes_in_code_order",
-        "ok": true,
-        "detail": "CSP=['left_hand', 'right_hand', 'feet', 'tongue'] EEGNet=['left_hand', 'right_hand', 'feet', 'tongue']"
-      },
-      {
-        "name": "chance_level",
-        "ok": true,
-        "detail": "per-subject chance levels match"
-      }
+    "preprocessing_equal": true,
+    "expected_subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
     ],
-    "critical_failures": []
+    "subjects_csp_lda": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "subjects_eegnet": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
   },
-  "cross_check_warnings": [],
-  "aggregate": {
+  "preprocessing": {
+    "dataset": "BNCI2014_001",
+    "n_classes": 4,
+    "expected_eeg_channels": 22,
+    "sfreq": 250,
+    "resample": null,
+    "fmin": 8.0,
+    "fmax": 32.0,
+    "tmin": 2.0,
+    "tmax": 6.0,
+    "train_session": "0train",
+    "test_session": "1test",
+    "random_seed": 42,
+    "label_map": {
+      "left_hand": 0,
+      "right_hand": 1,
+      "feet": 2,
+      "tongue": 3
+    },
+    "classes_in_code_order": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ]
+  },
+  "per_subject": [
+    {
+      "subject": 1,
+      "csp_lda_accuracy": 0.7395833333333334,
+      "csp_lda_macro_f1": 0.7404695079949482,
+      "eegnet_accuracy": 0.6608796296296297,
+      "eegnet_accuracy_std_over_seeds": 0.03680118772126073,
+      "eegnet_macro_f1": 0.6563018314340847,
+      "eegnet_macro_f1_std_over_seeds": 0.03557053504319507,
+      "accuracy_difference": -0.07870370370370372,
+      "macro_f1_difference": -0.08416767656086344
+    },
+    {
+      "subject": 2,
+      "csp_lda_accuracy": 0.5277777777777778,
+      "csp_lda_macro_f1": 0.4767364484874839,
+      "eegnet_accuracy": 0.2916666666666667,
+      "eegnet_accuracy_std_over_seeds": 0.013888888888888895,
+      "eegnet_macro_f1": 0.266548780629088,
+      "eegnet_macro_f1_std_over_seeds": 0.011477973999620035,
+      "accuracy_difference": -0.2361111111111111,
+      "macro_f1_difference": -0.21018766785839593
+    },
+    {
+      "subject": 3,
+      "csp_lda_accuracy": 0.7152777777777778,
+      "csp_lda_macro_f1": 0.6954969388786565,
+      "eegnet_accuracy": 0.8310185185185185,
+      "eegnet_accuracy_std_over_seeds": 0.005303907054347067,
+      "eegnet_macro_f1": 0.8268436322177873,
+      "eegnet_macro_f1_std_over_seeds": 0.010818049881737906,
+      "accuracy_difference": 0.1157407407407407,
+      "macro_f1_difference": 0.13134669333913085
+    },
+    {
+      "subject": 4,
+      "csp_lda_accuracy": 0.6388888888888888,
+      "csp_lda_macro_f1": 0.6257885538762915,
+      "eegnet_accuracy": 0.4351851851851852,
+      "eegnet_accuracy_std_over_seeds": 0.029530904680956194,
+      "eegnet_macro_f1": 0.4252330381018048,
+      "eegnet_macro_f1_std_over_seeds": 0.0328827386657444,
+      "accuracy_difference": -0.20370370370370366,
+      "macro_f1_difference": -0.20055551577448671
+    },
+    {
+      "subject": 5,
+      "csp_lda_accuracy": 0.3229166666666667,
+      "csp_lda_macro_f1": 0.24716131907308378,
+      "eegnet_accuracy": 0.3229166666666667,
+      "eegnet_accuracy_std_over_seeds": 0.09362131085217197,
+      "eegnet_macro_f1": 0.3125343884009373,
+      "eegnet_macro_f1_std_over_seeds": 0.08353712014696077,
+      "accuracy_difference": 0.0,
+      "macro_f1_difference": 0.0653730693278535
+    },
+    {
+      "subject": 6,
+      "csp_lda_accuracy": 0.4861111111111111,
+      "csp_lda_macro_f1": 0.4759647527771702,
+      "eegnet_accuracy": 0.39236111111111116,
+      "eegnet_accuracy_std_over_seeds": 0.021684020827772203,
+      "eegnet_macro_f1": 0.38949014261481,
+      "eegnet_macro_f1_std_over_seeds": 0.022448272845928853,
+      "accuracy_difference": -0.09374999999999994,
+      "macro_f1_difference": -0.08647461016236019
+    },
+    {
+      "subject": 7,
+      "csp_lda_accuracy": 0.5451388888888888,
+      "csp_lda_macro_f1": 0.4679098729108775,
+      "eegnet_accuracy": 0.5335648148148149,
+      "eegnet_accuracy_std_over_seeds": 0.08071205264634788,
+      "eegnet_macro_f1": 0.5290908708582556,
+      "eegnet_macro_f1_std_over_seeds": 0.08176859770958102,
+      "accuracy_difference": -0.011574074074073959,
+      "macro_f1_difference": 0.06118099794737808
+    },
+    {
+      "subject": 8,
+      "csp_lda_accuracy": 0.7048611111111112,
+      "csp_lda_macro_f1": 0.7013892359817924,
+      "eegnet_accuracy": 0.7071759259259259,
+      "eegnet_accuracy_std_over_seeds": 0.01712806549415364,
+      "eegnet_macro_f1": 0.703747156873694,
+      "eegnet_macro_f1_std_over_seeds": 0.01710192365477916,
+      "accuracy_difference": 0.0023148148148147696,
+      "macro_f1_difference": 0.002357920891901677
+    },
+    {
+      "subject": 9,
+      "csp_lda_accuracy": 0.7708333333333334,
+      "csp_lda_macro_f1": 0.7453325240693076,
+      "eegnet_accuracy": 0.7384259259259259,
+      "eegnet_accuracy_std_over_seeds": 0.03902711875020222,
+      "eegnet_macro_f1": 0.7338101172864508,
+      "eegnet_macro_f1_std_over_seeds": 0.04020159628614601,
+      "accuracy_difference": -0.03240740740740744,
+      "macro_f1_difference": -0.011522406782856764
+    }
+  ],
+  "across_subjects": {
     "n_subjects": 9,
     "std_ddof": 1,
     "csp_lda": {
@@ -124,177 +187,109 @@
       "macro_f1_std": 0.1687737330318112
     },
     "eegnet": {
-      "accuracy_mean": 0.5474537037037037,
-      "accuracy_std": 0.22447587702754154,
-      "macro_f1_mean": 0.5371799117605519,
-      "macro_f1_std": 0.23668235395126322
+      "accuracy_mean": 0.5459104938271605,
+      "accuracy_std": 0.1961916513304867,
+      "macro_f1_mean": 0.5381777731574346,
+      "macro_f1_std": 0.20081423297953985
     },
-    "delta_eegnet_minus_csp": {
-      "accuracy_mean": -0.05825617283950619,
-      "accuracy_std": 0.1287274325314748,
-      "macro_f1_mean": -0.03795888313384944,
-      "macro_f1_std": 0.12774192770277865
-    },
-    "better_on_average": {
-      "accuracy": "csp_lda",
-      "accuracy_margin": 0.058256172839506126,
-      "macro_f1": "csp_lda",
-      "macro_f1_margin": 0.03795888313384943
-    },
-    "eegnet_wins": 2,
-    "csp_lda_wins": 7,
-    "ties": 0,
-    "eegnet_win_subjects": [
-      3,
-      9
-    ],
-    "csp_lda_win_subjects": [
-      1,
-      2,
-      4,
-      5,
-      6,
-      7,
-      8
-    ],
-    "tie_subjects": [],
-    "near_tie_subjects": [
-      1,
-      8,
-      9
-    ],
-    "largest_eegnet_advantage": {
-      "subject": 3,
-      "accuracy_delta": 0.1527777777777778
-    },
-    "largest_csp_advantage": {
-      "subject": 7,
-      "accuracy_delta": -0.30902777777777773
+    "accuracy_difference_mean": -0.05979938271604938,
+    "macro_f1_difference_mean": -0.03696102173696655,
+    "n_subjects_eegnet_higher": 2,
+    "n_subjects_csp_lda_higher": 6,
+    "n_subjects_tied": 1,
+    "tie_tolerance": 1e-09,
+    "eegnet_seed_std_ddof": 1,
+    "eegnet_accuracy_mean_per_seed": {
+      "42": 0.544753086419753,
+      "43": 0.5358796296296297,
+      "44": 0.5570987654320987
     }
   },
-  "subjects": [
-    {
-      "subject": 1,
-      "csp_lda_accuracy": 0.7395833333333334,
-      "csp_lda_macro_f1": 0.7404695079949482,
-      "eegnet_accuracy": 0.7222222222222222,
-      "eegnet_macro_f1": 0.7191227183055995,
-      "accuracy_delta_eegnet_minus_csp": -0.01736111111111116,
-      "macro_f1_delta_eegnet_minus_csp": -0.021346789689348666,
-      "better_by_accuracy": "csp_lda",
-      "chance_level": 0.25,
-      "csp_generalization_gap": -0.0034671808832427153,
-      "csp_session_pattern": "small gap / stable transfer"
+  "test": {
+    "name": "Wilcoxon signed-rank",
+    "pairs": "per-subject test accuracy (EEGNet seed mean, CSP+LDA)",
+    "alternative": "two-sided",
+    "n": 9,
+    "statistic": 7.0,
+    "p_value": 0.1484375,
+    "method": "permutation (all sign assignments)",
+    "zero_method": "wilcox",
+    "n_zero_differences": 1,
+    "tied_absolute_differences": false,
+    "scipy_version": "1.17.1"
+  },
+  "per_class_f1": {
+    "csp_lda": {
+      "left_hand": 0.5002749640740368,
+      "right_hand": 0.6057594501611315,
+      "feet": 0.5936036450285485,
+      "tongue": 0.6009171203138883
     },
-    {
-      "subject": 2,
-      "csp_lda_accuracy": 0.5277777777777778,
-      "csp_lda_macro_f1": 0.4767364484874839,
-      "eegnet_accuracy": 0.4201388888888889,
-      "eegnet_macro_f1": 0.42107371794871795,
-      "accuracy_delta_eegnet_minus_csp": -0.1076388888888889,
-      "macro_f1_delta_eegnet_minus_csp": -0.05566273053876597,
-      "better_by_accuracy": "csp_lda",
-      "chance_level": 0.25,
-      "csp_generalization_gap": 0.09012905827787865,
-      "csp_session_pattern": "small gap / stable transfer"
-    },
-    {
-      "subject": 3,
-      "csp_lda_accuracy": 0.7152777777777778,
-      "csp_lda_macro_f1": 0.6954969388786565,
-      "eegnet_accuracy": 0.8680555555555556,
-      "eegnet_macro_f1": 0.8632727149121316,
-      "accuracy_delta_eegnet_minus_csp": 0.1527777777777778,
-      "macro_f1_delta_eegnet_minus_csp": 0.16777577603347515,
-      "better_by_accuracy": "eegnet",
-      "chance_level": 0.25,
-      "csp_generalization_gap": 0.1282793910062513,
-      "csp_session_pattern": "session shift"
-    },
-    {
-      "subject": 4,
-      "csp_lda_accuracy": 0.6388888888888888,
-      "csp_lda_macro_f1": 0.6257885538762915,
-      "eegnet_accuracy": 0.4652777777777778,
-      "eegnet_macro_f1": 0.459863532911959,
-      "accuracy_delta_eegnet_minus_csp": -0.17361111111111105,
-      "macro_f1_delta_eegnet_minus_csp": -0.16592502096433248,
-      "better_by_accuracy": "csp_lda",
-      "chance_level": 0.25,
-      "csp_generalization_gap": -0.09073401895543443,
-      "csp_session_pattern": "small gap / stable transfer"
-    },
-    {
-      "subject": 5,
-      "csp_lda_accuracy": 0.3229166666666667,
-      "csp_lda_macro_f1": 0.24716131907308378,
-      "eegnet_accuracy": 0.2881944444444444,
-      "eegnet_macro_f1": 0.2680130246093738,
-      "accuracy_delta_eegnet_minus_csp": -0.034722222222222265,
-      "macro_f1_delta_eegnet_minus_csp": 0.02085170553629004,
-      "better_by_accuracy": "csp_lda",
-      "chance_level": 0.25,
-      "csp_generalization_gap": 0.08694419237749546,
-      "csp_session_pattern": "weak separability"
-    },
-    {
-      "subject": 6,
-      "csp_lda_accuracy": 0.4861111111111111,
-      "csp_lda_macro_f1": 0.4759647527771702,
-      "eegnet_accuracy": 0.4548611111111111,
-      "eegnet_macro_f1": 0.44952918257663477,
-      "accuracy_delta_eegnet_minus_csp": -0.03125,
-      "macro_f1_delta_eegnet_minus_csp": -0.02643557020053544,
-      "better_by_accuracy": "csp_lda",
-      "chance_level": 0.25,
-      "csp_generalization_gap": 0.017216172615446668,
-      "csp_session_pattern": "weak separability"
-    },
-    {
-      "subject": 7,
-      "csp_lda_accuracy": 0.5451388888888888,
-      "csp_lda_macro_f1": 0.4679098729108775,
-      "eegnet_accuracy": 0.2361111111111111,
-      "eegnet_macro_f1": 0.1812539192654515,
-      "accuracy_delta_eegnet_minus_csp": -0.30902777777777773,
-      "macro_f1_delta_eegnet_minus_csp": -0.28665595364542595,
-      "better_by_accuracy": "csp_lda",
-      "chance_level": 0.25,
-      "csp_generalization_gap": 0.26066873361564835,
-      "csp_session_pattern": "session shift"
-    },
-    {
-      "subject": 8,
-      "csp_lda_accuracy": 0.7048611111111112,
-      "csp_lda_macro_f1": 0.7013892359817924,
-      "eegnet_accuracy": 0.6979166666666666,
-      "eegnet_macro_f1": 0.6963743444088518,
-      "accuracy_delta_eegnet_minus_csp": -0.006944444444444531,
-      "macro_f1_delta_eegnet_minus_csp": -0.00501489157294055,
-      "better_by_accuracy": "csp_lda",
-      "chance_level": 0.25,
-      "csp_generalization_gap": 0.11117034684412164,
-      "csp_session_pattern": "moderate"
-    },
-    {
-      "subject": 9,
-      "csp_lda_accuracy": 0.7708333333333334,
-      "csp_lda_macro_f1": 0.7453325240693076,
-      "eegnet_accuracy": 0.7743055555555556,
-      "eegnet_macro_f1": 0.7761160509062466,
-      "accuracy_delta_eegnet_minus_csp": 0.00347222222222221,
-      "macro_f1_delta_eegnet_minus_csp": 0.030783526836938968,
-      "better_by_accuracy": "eegnet",
-      "chance_level": 0.25,
-      "csp_generalization_gap": -0.11106321839080469,
-      "csp_session_pattern": "small gap / stable transfer"
+    "eegnet": {
+      "left_hand": 0.5754087695412442,
+      "right_hand": 0.5804798033528918,
+      "feet": 0.4523663995602801,
+      "tongue": 0.5444561201753229
     }
-  ],
-  "files": {
-    "comparison_csv": "model_comparison.csv",
-    "markdown": "model_comparison.md",
-    "accuracy_png": "accuracy_comparison.png",
-    "macro_f1_png": "macro_f1_comparison.png"
+  },
+  "pooled_confusion_matrices": {
+    "labels": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ],
+    "csp_lda": [
+      [
+        312,
+        135,
+        119,
+        82
+      ],
+      [
+        60,
+        385,
+        121,
+        82
+      ],
+      [
+        26,
+        28,
+        431,
+        163
+      ],
+      [
+        28,
+        39,
+        139,
+        442
+      ]
+    ],
+    "eegnet": [
+      [
+        1127,
+        411,
+        231,
+        175
+      ],
+      [
+        362,
+        1187,
+        208,
+        187
+      ],
+      [
+        264,
+        301,
+        825,
+        554
+      ],
+      [
+        204,
+        273,
+        361,
+        1106
+      ]
+    ]
   }
 }

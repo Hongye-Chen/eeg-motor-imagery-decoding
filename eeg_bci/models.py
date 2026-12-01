@@ -59,8 +59,9 @@ def build_eegnet(
     F1: int = 8,
     D: int = 2,
     F2: Optional[int] = None,
-    kernel_length: int = 64,
-    drop_prob: float = 0.25,
+    kernel_length: int = 125,
+    drop_prob: float = 0.5,
+    bn_momentum: float = 0.1,
 ) -> Any:
     """Build braindecode's EEGNet model.
 
@@ -74,19 +75,28 @@ def build_eegnet(
         Number of motor-imagery classes (4 here).
     F1, D, F2, kernel_length, drop_prob :
         EEGNet hyperparameters. With the defaults, ``F2`` resolves to 16.
+    bn_momentum : float
+        Momentum of every BatchNorm layer's running statistics (braindecode's
+        own default is 0.01).
 
     Returns
     -------
     torch.nn.Module
         A braindecode EEGNet module expecting input ``(batch, n_chans, n_times)``.
     """
+    import inspect
+
+    from torch.nn.modules.batchnorm import _BatchNorm
+
     # EEGNet was named EEGNetv4 in older braindecode releases.
     try:
         from braindecode.models import EEGNet as _EEGNet
     except ImportError:
         from braindecode.models import EEGNetv4 as _EEGNet
 
-    return _EEGNet(
+    accepts_momentum = "batch_norm_momentum" in inspect.signature(_EEGNet).parameters
+    extra = {"batch_norm_momentum": bn_momentum} if accepts_momentum else {}
+    model = _EEGNet(
         n_chans=n_chans,
         n_outputs=n_classes,
         n_times=n_times,
@@ -95,4 +105,12 @@ def build_eegnet(
         F2=F2,
         kernel_length=kernel_length,
         drop_prob=drop_prob,
+        **extra,
     )
+    bn_layers = [m for m in model.modules() if isinstance(m, _BatchNorm)]
+    if not accepts_momentum:
+        for layer in bn_layers:
+            layer.momentum = bn_momentum
+    if not all(layer.momentum == bn_momentum for layer in bn_layers):
+        raise RuntimeError(f"Not every BatchNorm layer has momentum {bn_momentum}.")
+    return model

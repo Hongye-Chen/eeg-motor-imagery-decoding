@@ -1,10 +1,7 @@
 # Preprocessing configuration for BNCI2014_001 (BCI Competition IV-2a),
 # 4-class motor imagery decoding.
 #
-# These values mirror the frozen first-version experiment protocol and are the
-# single machine-readable source consumed by the preprocessing workflow
-# (`eeg_bci.preprocessing`). Changing a value here changes the experiment, so any
-# change should be deliberate and recorded.
+
 
 dataset: BNCI2014_001
 n_classes: 4
@@ -13,7 +10,7 @@ n_classes: 4
 channels: eeg
 expected_eeg_channels: 22
 
-# Sampling rate (Hz). No resampling in the first version.
+# Sampling rate (Hz).
 sfreq: 250
 resample: null
 
@@ -21,7 +18,7 @@ resample: null
 fmin: 8.0
 fmax: 32.0
 
-# Epoch window (seconds) relative to the motor-imagery cue.
+# Epoch window (seconds) relative to the trial start.
 tmin: 2.0
 tmax: 6.0
 
@@ -29,8 +26,7 @@ tmax: 6.0
 train_session: "0train"
 test_session: "1test"
 
-# Explicit, ordered class-label mapping (name -> integer code). The integer
-# codes must stay stable across the whole project.
+# Class-label mapping.
 label_map:
   left_hand: 0
   right_hand: 1

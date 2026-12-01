@@ -95,6 +95,74 @@ def load_subject(subject: int, config: PreprocessingConfig = DEFAULT_CONFIG):
     return X, y, meta
 
 
+def load_subject_ems(
+    subject: int,
+    config: PreprocessingConfig = DEFAULT_CONFIG,
+    *,
+    apply_ems: bool = True,
+    factor_new: float = 1e-3,
+    init_block_size: int = 1000,
+    eps: float = 1e-4,
+):
+    """Load one subject like :func:`load_subject`, with exponential moving standardization.
+
+    braindecode's EMS is inserted into MOABB's own pipeline between the band-pass
+    filter and epoching, so it runs on the EEG channels of each continuous run, in
+    microvolts. ``X`` is the unitless EMS output; trials, labels, and ``meta`` are
+    the same as from :func:`load_subject`, which ``apply_ems=False`` reproduces.
+
+    Raises
+    ------
+    RuntimeError
+        If the produced data conflicts with the protocol (channels, window, or
+        sample count), rather than silently adapting.
+    """
+    from braindecode.preprocessing import exponential_moving_standardize
+    from moabb.datasets import BNCI2014_001
+    from moabb.datasets.bids_interface import StepType
+    from moabb.datasets.preprocessing import NamedFunctionTransformer
+    from moabb.paradigms import MotorImagery
+
+    dataset = BNCI2014_001()
+    interval = [float(dataset.interval[0]), float(dataset.interval[1])]
+    unit_factor = float(dataset.unit_factor)
+
+    def _ems(data: np.ndarray) -> np.ndarray:
+        # MOABB multiplies the epoched data by unit_factor (V -> uV) afterwards;
+        # dividing here makes the final X the EMS output itself.
+        standardized = exponential_moving_standardize(
+            data * unit_factor, factor_new=factor_new, init_block_size=init_block_size, eps=eps
+        )
+        return standardized / unit_factor
+
+    def _ems_raw(raw):
+        return raw.apply_function(_ems, picks="eeg", channel_wise=False, verbose=False)
+
+    class _EMSMotorImagery(MotorImagery):
+        def make_process_pipelines(
+            self, dataset, return_epochs=False, return_raws=False, postprocess_pipeline=None
+        ):
+            pipelines = super().make_process_pipelines(dataset, return_epochs, return_raws, postprocess_pipeline)
+            if apply_ems:
+                step = NamedFunctionTransformer(_ems_raw, display_name="Exponential moving standardization")
+                for pipeline in pipelines:
+                    pipeline.insert_step(StepType.RAW, step, after=StepType.RAW)
+            return pipelines
+
+    paradigm = _EMSMotorImagery(
+        n_classes=config.n_classes,
+        fmin=config.fmin,
+        fmax=config.fmax,
+        resample=config.resample,
+    )
+    X, labels, meta = paradigm.get_data(dataset, subjects=[subject], return_epochs=False)
+    X = np.ascontiguousarray(X, dtype=np.float32)
+    y = _map_labels(labels)
+
+    _assert_protocol(X, interval, config)
+    return X, y, meta
+
+
 def split_by_session(X: np.ndarray, y: np.ndarray, meta, config: PreprocessingConfig = DEFAULT_CONFIG):
     """Split into train and test sessions without fitting any transforms."""
     sessions = np.asarray(meta["session"]).astype(str)
@@ -108,6 +176,67 @@ def split_by_session(X: np.ndarray, y: np.ndarray, meta, config: PreprocessingCo
     train_mask = sessions == config.train_session
     test_mask = sessions == config.test_session
     return X[train_mask], y[train_mask], X[test_mask], y[test_mask]
+
+
+def split_by_session_last_run_val(
+    X: np.ndarray, y: np.ndarray, meta, config: PreprocessingConfig = DEFAULT_CONFIG
+):
+    """Split into learning, validation, and test sets by recording run.
+
+    Validation is the chronologically last run of the train session, learning is
+    its other runs, and test is the whole test session. Trial order is kept
+    within each part.
+
+    Returns
+    -------
+    X_learn, y_learn, X_val, y_val, X_test, y_test : np.ndarray
+    val_run : str
+        The ``meta["run"]`` label of the validation run.
+
+    Raises
+    ------
+    RuntimeError
+        If the sessions don't contain the protocol split, or the train session
+        doesn't have 6 runs of 48 trials (12 per class in the validation run).
+    """
+    import re
+
+    _, _, X_test, y_test = split_by_session(X, y, meta, config)
+    sessions = np.asarray(meta["session"]).astype(str)
+    runs = np.asarray(meta["run"]).astype(str)
+    train_mask = sessions == config.train_session
+
+    def _run_number(label: str) -> int:
+        match = re.search(r"\d+", label)
+        if match is None:
+            raise RuntimeError(f"Run label {label!r} has no run number; cannot order runs chronologically.")
+        return int(match.group())
+
+    train_runs = sorted((str(run) for run in np.unique(runs[train_mask])), key=_run_number)
+    val_run = train_runs[-1]
+    val_mask = train_mask & (runs == val_run)
+    learn_mask = train_mask & ~val_mask
+
+    expected_runs, trials_per_run, trials_per_class = 6, 48, 12
+    val_counts = np.bincount(y[val_mask], minlength=config.n_classes)
+    problems: list[str] = []
+    if len(train_runs) != expected_runs:
+        problems.append(f"{config.train_session} runs={train_runs} (protocol {expected_runs})")
+    if int(val_mask.sum()) != trials_per_run or not np.all(val_counts == trials_per_class):
+        problems.append(
+            f"validation run {val_run!r} has {int(val_mask.sum())} trials with class counts "
+            f"{val_counts.tolist()} (protocol {trials_per_run}, {trials_per_class} per class)"
+        )
+    expected_learn = (expected_runs - 1) * trials_per_run
+    if int(learn_mask.sum()) != expected_learn:
+        problems.append(f"learning trials={int(learn_mask.sum())} (protocol {expected_learn})")
+    if problems:
+        raise RuntimeError(
+            "Run-based validation split conflicts with the experiment protocol: "
+            + "; ".join(problems)
+            + ". Stopping instead of silently changing the protocol."
+        )
+    return X[learn_mask], y[learn_mask], X[val_mask], y[val_mask], X_test, y_test, val_run
 
 
 def summarize_subject(subject: int, X: np.ndarray, y: np.ndarray, meta, config: PreprocessingConfig = DEFAULT_CONFIG) -> dict:
