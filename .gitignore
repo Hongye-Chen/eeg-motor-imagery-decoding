@@ -81,3 +81,8 @@ scripts/check_env.py
 
 # ===== Reproducibility lock (optional, safe to commit if you want) =====
 # requirements.lock.txt
+
+# ===== Local archive of retired scripts / results =====
+archive/
+
+archive/
