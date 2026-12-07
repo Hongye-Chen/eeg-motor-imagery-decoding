@@ -1,4 +1,4 @@
-"""Compare EEGNet with CSP + LDA on BNCI2014_001: numbers, tables, and two figures."""
+"""Compare CSP + LDA, tangent space + LR and EEGNet on BNCI2014_001: numbers, tables, and two figures."""
 
 from __future__ import annotations
 
@@ -25,8 +25,10 @@ from matplotlib.colors import is_color_like
 from scipy import stats
 
 EXPECTED_SUBJECTS = list(range(1, 10))
-MODELS = ("csp_lda", "eegnet")
-MODEL_NAMES = {"csp_lda": "CSP + LDA", "eegnet": "EEGNet"}
+MODELS = ("csp_lda", "tangent_space", "eegnet")
+SINGLE_RUN_MODELS = ("csp_lda", "tangent_space")
+MODEL_NAMES = {"csp_lda": "CSP + LDA", "tangent_space": "Tangent space", "eegnet": "EEGNet"}
+PAIRS = (("tangent_space", "csp_lda"), ("tangent_space", "eegnet"), ("eegnet", "csp_lda"))
 FIGURE_NAMES = ("accuracy_comparison", "confusion_comparison")
 TIE_TOLERANCE = 1e-9
 STD_DDOF = 1
@@ -38,9 +40,14 @@ class InputError(Exception):
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Compare EEGNet with CSP + LDA on BNCI2014_001.")
+    parser = argparse.ArgumentParser(description="Compare CSP + LDA, tangent space + LR and EEGNet on BNCI2014_001.")
     parser.add_argument("--eegnet-dir", default="results/eegnet", help="Run folder written by scripts/run_eegnet.py.")
     parser.add_argument("--csp-dir", default="results/csp_lda", help="Run folder of the CSP + LDA baseline.")
+    parser.add_argument(
+        "--tangent-space-dir",
+        default="results/tangent_space",
+        help="Run folder written by scripts/run_tangent_space.py.",
+    )
     parser.add_argument("--output-dir", default="results/comparison", help="Folder for the comparison files.")
     parser.add_argument("--style", default="configs/figures.yaml", help="YAML file with colours, figure sizes and dpi.")
     return parser.parse_args()
@@ -67,6 +74,11 @@ def _load_json(path: Path) -> dict:
 
 def _positive_number(value) -> bool:
     return not isinstance(value, bool) and isinstance(value, (int, float)) and value > 0
+
+
+def _model_list_text() -> str:
+    names = [MODEL_NAMES[model] for model in MODELS]
+    return ", ".join(names[:-1]) + " and " + names[-1]
 
 
 def load_style(path: Path) -> dict:
@@ -123,35 +135,36 @@ def load_style(path: Path) -> dict:
     return style
 
 
-def _dict_diff(a, b, prefix: str) -> list[str]:
+def _dict_diff(a, b, prefix: str, name_a: str, name_b: str) -> list[str]:
     if isinstance(a, dict) and isinstance(b, dict):
         lines: list[str] = []
         for key in list(a) + [k for k in b if k not in a]:
             path = f"{prefix}.{key}"
             if key not in a:
-                lines.append(f"{path}: missing in csp_lda, eegnet={b[key]!r}")
+                lines.append(f"{path}: missing in {name_a}, {name_b}={b[key]!r}")
             elif key not in b:
-                lines.append(f"{path}: csp_lda={a[key]!r}, missing in eegnet")
+                lines.append(f"{path}: {name_a}={a[key]!r}, missing in {name_b}")
             else:
-                lines.extend(_dict_diff(a[key], b[key], path))
+                lines.extend(_dict_diff(a[key], b[key], path, name_a, name_b))
         return lines
-    return [] if a == b else [f"{prefix}: csp_lda={a!r}, eegnet={b!r}"]
+    return [] if a == b else [f"{prefix}: {name_a}={a!r}, {name_b}={b!r}"]
 
 
-def check_protocol(csp_summary: dict, eeg_summary: dict) -> tuple[dict, list[str]]:
+def check_protocol(summaries: dict) -> tuple[dict, list[str]]:
     differences: list[str] = []
-    csp_pre = csp_summary.get("preprocessing", _MISSING)
-    eeg_pre = eeg_summary.get("preprocessing", _MISSING)
-    if csp_pre is _MISSING or eeg_pre is _MISSING:
-        for model, block in (("csp_lda", csp_pre), ("eegnet", eeg_pre)):
-            if block is _MISSING:
-                differences.append(f"preprocessing: missing in the {model} summary.json")
-    else:
-        differences.extend(_dict_diff(csp_pre, eeg_pre, "preprocessing"))
+    blocks = {model: summaries[model].get("preprocessing", _MISSING) for model in MODELS}
+    for model, block in blocks.items():
+        if block is _MISSING:
+            differences.append(f"preprocessing: missing in the {model} summary.json")
+    reference = MODELS[0]
+    if blocks[reference] is not _MISSING:
+        for model in MODELS[1:]:
+            if blocks[model] is not _MISSING:
+                differences.extend(_dict_diff(blocks[reference], blocks[model], "preprocessing", reference, model))
 
     subject_lists = {}
-    for model, summary in (("csp_lda", csp_summary), ("eegnet", eeg_summary)):
-        entries = summary.get("subjects", [])
+    for model in MODELS:
+        entries = summaries[model].get("subjects", [])
         subjects = [entry.get("subject") for entry in entries if isinstance(entry, dict)]
         subject_lists[model] = subjects
         if sorted(subjects, key=str) != sorted(EXPECTED_SUBJECTS, key=str) or len(subjects) != len(entries):
@@ -159,25 +172,25 @@ def check_protocol(csp_summary: dict, eeg_summary: dict) -> tuple[dict, list[str
 
     record = {
         "passed": not differences,
-        "preprocessing_equal": csp_pre is not _MISSING and csp_pre == eeg_pre,
+        "preprocessing_equal": all(
+            block is not _MISSING and block == blocks[reference] for block in blocks.values()
+        ),
         "expected_subjects": EXPECTED_SUBJECTS,
-        "subjects_csp_lda": subject_lists["csp_lda"],
-        "subjects_eegnet": subject_lists["eegnet"],
     }
+    record.update({f"subjects_{model}": subject_lists[model] for model in MODELS})
     return record, differences
 
 
-def load_inputs(csp_dir: Path, eeg_dir: Path, csp_summary: dict, eeg_summary: dict) -> dict:
-    eeg_where = _rel(eeg_dir / "summary.json")
-    csp_where = _rel(csp_dir / "summary.json")
-    seeds = [int(s) for s in _require(eeg_summary, "seeds", eeg_where)]
+def load_inputs(dirs: dict, summaries: dict) -> dict:
+    eeg_where = _rel(dirs["eegnet"] / "summary.json")
+    seeds = [int(s) for s in _require(summaries["eegnet"], "seeds", eeg_where)]
     if not seeds:
         raise InputError(f"{eeg_where}: lists no seeds")
-    csp_entries = {entry["subject"]: entry for entry in csp_summary["subjects"]}
-    eeg_entries = {entry["subject"]: entry for entry in eeg_summary["subjects"]}
+    entries = {model: {entry["subject"]: entry for entry in summaries[model]["subjects"]} for model in MODELS}
     for subject in EXPECTED_SUBJECTS:
-        for key in ("accuracy", "macro_f1", "chance_level"):
-            _require(csp_entries[subject], key, f"{csp_where} subject {subject}")
+        for model in SINGLE_RUN_MODELS:
+            for key in ("accuracy", "macro_f1", "chance_level"):
+                _require(entries[model][subject], key, f"{_rel(dirs[model] / 'summary.json')} subject {subject}")
         for key in (
             "accuracy",
             "macro_f1",
@@ -186,15 +199,17 @@ def load_inputs(csp_dir: Path, eeg_dir: Path, csp_summary: dict, eeg_summary: di
             "std_ddof",
             "chance_level",
         ):
-            _require(eeg_entries[subject], key, f"{eeg_where} subject {subject}")
+            _require(entries["eegnet"][subject], key, f"{eeg_where} subject {subject}")
     accuracy_mean_per_seed = _require(
-        _require(eeg_summary, "aggregate", eeg_where), "accuracy_mean_per_seed", f"{eeg_where} aggregate"
+        _require(summaries["eegnet"], "aggregate", eeg_where), "accuracy_mean_per_seed", f"{eeg_where} aggregate"
     )
 
-    paths = {("csp_lda", s, None): csp_dir / f"subject_{s:02d}" / "metrics.json" for s in EXPECTED_SUBJECTS}
+    paths = {}
     for s in EXPECTED_SUBJECTS:
+        for model in SINGLE_RUN_MODELS:
+            paths[(model, s, None)] = dirs[model] / f"subject_{s:02d}" / "metrics.json"
         for seed in seeds:
-            paths[("eegnet", s, seed)] = eeg_dir / f"subject_{s:02d}" / f"seed_{seed:02d}" / "metrics.json"
+            paths[("eegnet", s, seed)] = dirs["eegnet"] / f"subject_{s:02d}" / f"seed_{seed:02d}" / "metrics.json"
     missing = [_rel(p) for p in paths.values() if not p.is_file()]
     if missing:
         raise InputError("missing input file(s): " + ", ".join(missing))
@@ -218,26 +233,26 @@ def load_inputs(csp_dir: Path, eeg_dir: Path, csp_summary: dict, eeg_summary: di
         metrics[key] = {"per_class_f1": {c: float(per_class[c]) for c in labels}, "confusion_matrix": matrix}
 
     for s in EXPECTED_SUBJECTS:
-        csp_counts = metrics[("csp_lda", s, None)]["confusion_matrix"].sum(axis=1)
-        for seed in seeds:
-            eeg_counts = metrics[("eegnet", s, seed)]["confusion_matrix"].sum(axis=1)
-            if not np.array_equal(csp_counts, eeg_counts):
+        reference = metrics[("csp_lda", s, None)]["confusion_matrix"].sum(axis=1)
+        for model, subject, seed in metrics:
+            if subject != s or model == "csp_lda":
+                continue
+            counts = metrics[(model, subject, seed)]["confusion_matrix"].sum(axis=1)
+            if not np.array_equal(reference, counts):
+                run = model if seed is None else f"{model} seed {seed}"
                 raise InputError(
-                    f"subject {s}: test class counts differ (csp_lda {csp_counts.tolist()}, "
-                    f"eegnet seed {seed} {eeg_counts.tolist()})"
+                    f"subject {s}: test class counts differ (csp_lda {reference.tolist()}, {run} {counts.tolist()})"
                 )
 
     chance_levels = sorted(
-        {float(csp_entries[s]["chance_level"]) for s in EXPECTED_SUBJECTS}
-        | {float(eeg_entries[s]["chance_level"]) for s in EXPECTED_SUBJECTS}
+        {float(entries[model][s]["chance_level"]) for model in MODELS for s in EXPECTED_SUBJECTS}
     )
     if len(chance_levels) != 1:
         raise InputError(f"subjects have different chance levels {chance_levels}")
 
     return {
         "seeds": seeds,
-        "csp_entries": csp_entries,
-        "eeg_entries": eeg_entries,
+        "entries": entries,
         "accuracy_mean_per_seed": {str(k): float(v) for k, v in accuracy_mean_per_seed.items()},
         "labels": labels,
         "metrics": metrics,
@@ -249,42 +264,39 @@ def _mean_std(values) -> tuple[float, float]:
     return float(np.mean(values)), float(np.std(values, ddof=STD_DDOF))
 
 
-def _wilcoxon_method(differences: np.ndarray) -> tuple[str, int, bool]:
-    """Name the method scipy's ``method="auto"`` picks for these paired differences."""
-    nonzero = differences[differences != 0]
-    n_zero = int(differences.size - nonzero.size)
-    has_ties = bool(np.unique(np.abs(nonzero)).size < nonzero.size)
-    if differences.size > 50:
-        method = "normal approximation"
-    elif not has_ties and n_zero == 0:
-        method = "exact"
-    elif differences.size <= 13:
-        method = "permutation (all sign assignments)"
-    else:
-        method = "normal approximation"
-    return method, n_zero, has_ties
+def _holm(p_values: list[float]) -> list[float]:
+    """Holm step-down adjusted p-values, in the input order."""
+    m = len(p_values)
+    adjusted = [0.0] * m
+    running = 0.0
+    for rank, i in enumerate(sorted(range(m), key=lambda i: p_values[i])):
+        running = max(running, min(1.0, (m - rank) * p_values[i]))
+        adjusted[i] = running
+    return adjusted
+
+
+def _pair_key(first: str, second: str) -> str:
+    return f"{first}_minus_{second}"
 
 
 def compute(inputs: dict) -> dict:
-    seeds, labels, metrics = inputs["seeds"], inputs["labels"], inputs["metrics"]
+    seeds, labels, metrics, entries = inputs["seeds"], inputs["labels"], inputs["metrics"], inputs["entries"]
     rows = []
     for s in EXPECTED_SUBJECTS:
-        c, e = inputs["csp_entries"][s], inputs["eeg_entries"][s]
-        csp_acc, csp_f1 = float(c["accuracy"]), float(c["macro_f1"])
-        eeg_acc, eeg_f1 = float(e["accuracy"]), float(e["macro_f1"])
-        rows.append(
-            {
-                "subject": s,
-                "csp_lda_accuracy": csp_acc,
-                "csp_lda_macro_f1": csp_f1,
-                "eegnet_accuracy": eeg_acc,
-                "eegnet_accuracy_std_over_seeds": float(e["accuracy_std_over_seeds"]),
-                "eegnet_macro_f1": eeg_f1,
-                "eegnet_macro_f1_std_over_seeds": float(e["macro_f1_std_over_seeds"]),
-                "accuracy_difference": eeg_acc - csp_acc,
-                "macro_f1_difference": eeg_f1 - csp_f1,
-            }
-        )
+        row: dict = {"subject": s}
+        for model in MODELS:
+            e = entries[model][s]
+            row[f"{model}_accuracy"] = float(e["accuracy"])
+            if model == "eegnet":
+                row["eegnet_accuracy_std_over_seeds"] = float(e["accuracy_std_over_seeds"])
+            row[f"{model}_macro_f1"] = float(e["macro_f1"])
+            if model == "eegnet":
+                row["eegnet_macro_f1_std_over_seeds"] = float(e["macro_f1_std_over_seeds"])
+        for first, second in PAIRS:
+            key = _pair_key(first, second)
+            row[f"accuracy_difference_{key}"] = row[f"{first}_accuracy"] - row[f"{second}_accuracy"]
+            row[f"macro_f1_difference_{key}"] = row[f"{first}_macro_f1"] - row[f"{second}_macro_f1"]
+        rows.append(row)
 
     across: dict = {"n_subjects": len(rows), "std_ddof": STD_DDOF}
     for model in MODELS:
@@ -296,60 +308,61 @@ def compute(inputs: dict) -> dict:
             "macro_f1_mean": f1_mean,
             "macro_f1_std": f1_std,
         }
-    acc_diffs = np.array([r["accuracy_difference"] for r in rows])
-    across["accuracy_difference_mean"] = float(np.mean(acc_diffs))
-    across["macro_f1_difference_mean"] = float(np.mean([r["macro_f1_difference"] for r in rows]))
-    across["n_subjects_eegnet_higher"] = int(np.sum(acc_diffs > TIE_TOLERANCE))
-    across["n_subjects_csp_lda_higher"] = int(np.sum(acc_diffs < -TIE_TOLERANCE))
-    across["n_subjects_tied"] = int(np.sum(np.abs(acc_diffs) <= TIE_TOLERANCE))
-    across["tie_tolerance"] = TIE_TOLERANCE
-    across["eegnet_seed_std_ddof"] = int(inputs["eeg_entries"][EXPECTED_SUBJECTS[0]]["std_ddof"])
+    across["eegnet_seed_std_ddof"] = int(entries["eegnet"][EXPECTED_SUBJECTS[0]]["std_ddof"])
     across["eegnet_accuracy_mean_per_seed"] = inputs["accuracy_mean_per_seed"]
 
-    eeg_accuracy = np.array([r["eegnet_accuracy"] for r in rows])
-    csp_accuracy = np.array([r["csp_lda_accuracy"] for r in rows])
-    result = stats.wilcoxon(eeg_accuracy, csp_accuracy, alternative="two-sided")
-    method, n_zero, has_ties = _wilcoxon_method(eeg_accuracy - csp_accuracy)
-    test = {
+    pairs = []
+    for first, second in PAIRS:
+        key = _pair_key(first, second)
+        acc_diffs = np.array([r[f"accuracy_difference_{key}"] for r in rows])
+        tied = np.abs(acc_diffs) <= TIE_TOLERANCE
+        result = stats.wilcoxon(
+            np.where(tied, 0.0, acc_diffs), zero_method="wilcox", alternative="two-sided", method="exact"
+        )
+        pairs.append(
+            {
+                "first": first,
+                "second": second,
+                "accuracy_difference_mean": float(np.mean(acc_diffs)),
+                "macro_f1_difference_mean": float(np.mean([r[f"macro_f1_difference_{key}"] for r in rows])),
+                "n_subjects_first_higher": int(np.sum(acc_diffs > TIE_TOLERANCE)),
+                "n_subjects_tied": int(np.sum(tied)),
+                "n_subjects_first_lower": int(np.sum(acc_diffs < -TIE_TOLERANCE)),
+                "statistic": float(result.statistic),
+                "n_nonzero_pairs": int(np.sum(~tied)),
+                "p_value": float(result.pvalue),
+            }
+        )
+    for pair, adjusted in zip(pairs, _holm([pair["p_value"] for pair in pairs])):
+        pair["p_value_holm"] = adjusted
+    tests = {
         "name": "Wilcoxon signed-rank",
-        "pairs": "per-subject test accuracy (EEGNet seed mean, CSP+LDA)",
+        "data": "per-subject test accuracy (EEGNet: mean over seeds)",
         "alternative": "two-sided",
-        "n": int(eeg_accuracy.size),
-        "statistic": float(result.statistic),
-        "p_value": float(result.pvalue),
-        "method": method,
+        "method": "exact",
         "zero_method": "wilcox",
-        "n_zero_differences": n_zero,
-        "tied_absolute_differences": has_ties,
+        "tie_tolerance": TIE_TOLERANCE,
+        "correction": "Holm",
         "scipy_version": scipy.__version__,
+        "pairs": pairs,
     }
 
-    per_class_f1 = {
-        "csp_lda": {
-            c: float(np.mean([metrics[("csp_lda", s, None)]["per_class_f1"][c] for s in EXPECTED_SUBJECTS]))
-            for c in labels
-        },
-        "eegnet": {
-            c: float(
-                np.mean(
-                    [
-                        np.mean([metrics[("eegnet", s, seed)]["per_class_f1"][c] for seed in seeds])
-                        for s in EXPECTED_SUBJECTS
-                    ]
-                )
-            )
-            for c in labels
-        },
-    }
+    per_class_f1 = {}
+    for model in MODELS:
+        if model == "eegnet":
+            per_subject = [
+                {c: np.mean([metrics[("eegnet", s, seed)]["per_class_f1"][c] for seed in seeds]) for c in labels}
+                for s in EXPECTED_SUBJECTS
+            ]
+        else:
+            per_subject = [metrics[(model, s, None)]["per_class_f1"] for s in EXPECTED_SUBJECTS]
+        per_class_f1[model] = {c: float(np.mean([f1[c] for f1 in per_subject])) for c in labels}
 
-    pooled = {
-        "labels": labels,
-        "csp_lda": sum(metrics[("csp_lda", s, None)]["confusion_matrix"] for s in EXPECTED_SUBJECTS).tolist(),
-        "eegnet": sum(
-            metrics[("eegnet", s, seed)]["confusion_matrix"] for s in EXPECTED_SUBJECTS for seed in seeds
-        ).tolist(),
-    }
-    return {"per_subject": rows, "across_subjects": across, "test": test, "per_class_f1": per_class_f1, "pooled": pooled}
+    pooled: dict = {"labels": labels}
+    for model in MODELS:
+        runs = [key for key in metrics if key[0] == model]
+        pooled[model] = sum(metrics[key]["confusion_matrix"] for key in runs).tolist()
+    return {"per_subject": rows, "across_subjects": across, "tests": tests, "per_class_f1": per_class_f1, "pooled": pooled}
 
 
 def _save(fig, path: Path, dpi) -> None:
@@ -359,11 +372,12 @@ def _save(fig, path: Path, dpi) -> None:
 
 
 def plot_accuracy_comparison(results: dict, inputs: dict, style: dict, test_session: str, path: Path) -> None:
-    rows, across = results["per_subject"], results["across_subjects"]
+    rows = results["per_subject"]
     fig, ax = plt.subplots(figsize=style["sizes"]["accuracy_comparison"], layout="constrained")
     x = np.arange(len(rows))
-    width = 0.38
-    for offset, model in ((-width / 2, "csp_lda"), (width / 2, "eegnet")):
+    width = 0.8 / len(MODELS)
+    offsets = (np.arange(len(MODELS)) - (len(MODELS) - 1) / 2) * width
+    for offset, model in zip(offsets, MODELS):
         ax.bar(
             x + offset,
             [r[f"{model}_accuracy"] for r in rows],
@@ -377,8 +391,8 @@ def plot_accuracy_comparison(results: dict, inputs: dict, style: dict, test_sess
     ax.set_xlabel("Subject")
     ax.set_ylabel("Test accuracy")
     ax.set_ylim(0, 1)
-    ax.set_title(f"CSP + LDA and EEGNet test accuracy")
-    ax.legend(loc="upper right")
+    ax.set_title(f"{_model_list_text()} test accuracy")
+    ax.legend(loc="upper right", ncols=len(MODELS) + 1)
     _save(fig, path, style["dpi"])
 
 
@@ -407,7 +421,7 @@ def plot_confusion_comparison(results: dict, style: dict, test_session: str, pat
         ax.set_title(MODEL_NAMES[model])
     axes[0].set_ylabel("True class")
     fig.colorbar(image, ax=list(axes), label="Fraction of true-class trials")
-    fig.suptitle(f"Confusion matrices")
+    fig.suptitle("Confusion matrices")
     _save(fig, path, style["dpi"])
 
 
@@ -416,21 +430,23 @@ def _pm(mean: float, std: float) -> str:
 
 
 def write_markdown(record: dict, path: Path, figure_names: dict) -> None:
-    pre, protocol, across, test = (
+    pre, protocol, across, tests = (
         record["preprocessing"],
         record["protocol_check"],
         record["across_subjects"],
-        record["test"],
+        record["tests"],
     )
+    names = [MODEL_NAMES[model] for model in MODELS]
     lines = [
-        "# Model comparison: CSP + LDA and EEGNet",
+        f"# Model comparison: {_model_list_text()}",
         "",
         "## Inputs and protocol",
         "",
         "| Item | Value |",
         "|---|---|",
-        f"| CSP + LDA results | `{record['inputs']['csp_lda']}` |",
-        f"| EEGNet results | `{record['inputs']['eegnet']}` |",
+    ]
+    lines += [f"| {MODEL_NAMES[model]} results | `{record['inputs'][model]}` |" for model in MODELS]
+    lines += [
         f"| EEGNet seeds | {', '.join(str(s) for s in record['eegnet_seeds'])} |",
         f"| Dataset | {pre['dataset']} |",
         f"| Train / test session | {pre['train_session']} / {pre['test_session']} |",
@@ -438,45 +454,63 @@ def write_markdown(record: dict, path: Path, figure_names: dict) -> None:
         f"| Window | {pre['tmin']}-{pre['tmax']} s |",
         f"| Sampling rate | {pre['sfreq']} Hz |",
         f"| Preprocessing blocks equal | {'yes' if protocol['preprocessing_equal'] else 'no'} |",
-        f"| Subjects (CSP + LDA / EEGNet) | {len(protocol['subjects_csp_lda'])} / {len(protocol['subjects_eegnet'])} |",
+        f"| Subjects ({' / '.join(names)}) | "
+        f"{' / '.join(str(len(protocol[f'subjects_{model}'])) for model in MODELS)} |",
         f"| Protocol check | {'passed' if protocol['passed'] else 'failed'} |",
         "",
         "## Per subject",
         "",
-        "EEGNet: mean ± std over seeds (ddof "
-        f"{across['eegnet_seed_std_ddof']}). Differences: EEGNet - CSP + LDA.",
+        f"EEGNet: mean ± std over seeds (ddof {across['eegnet_seed_std_ddof']}).",
         "",
-        "| Subject | CSP + LDA accuracy | EEGNet accuracy | Accuracy difference "
-        "| CSP + LDA macro-F1 | EEGNet macro-F1 | Macro-F1 difference |",
-        "|---|---|---|---|---|---|---|",
+        "| Subject | "
+        + " | ".join(f"{name} accuracy" for name in names)
+        + " | "
+        + " | ".join(f"{name} macro-F1" for name in names)
+        + " |",
+        "|---|" + "---|" * (2 * len(MODELS)),
+    ]
+
+    def _cell(r: dict, model: str, metric: str) -> str:
+        if model == "eegnet":
+            return _pm(r[f"eegnet_{metric}"], r[f"eegnet_{metric}_std_over_seeds"])
+        return f"{r[f'{model}_{metric}']:.3f}"
+
+    for r in record["per_subject"]:
+        cells = [_cell(r, model, "accuracy") for model in MODELS] + [_cell(r, model, "macro_f1") for model in MODELS]
+        lines.append(f"| {r['subject']:02d} | " + " | ".join(cells) + " |")
+
+    pair_names = [f"{MODEL_NAMES[first]} - {MODEL_NAMES[second]}" for first, second in PAIRS]
+    lines += [
+        "",
+        "Differences per subject (first model - second model).",
+        "",
+        "| Subject | "
+        + " | ".join(f"Accuracy: {name}" for name in pair_names)
+        + " | "
+        + " | ".join(f"Macro-F1: {name}" for name in pair_names)
+        + " |",
+        "|---|" + "---|" * (2 * len(PAIRS)),
     ]
     for r in record["per_subject"]:
-        lines.append(
-            f"| {r['subject']:02d} | {r['csp_lda_accuracy']:.3f} "
-            f"| {_pm(r['eegnet_accuracy'], r['eegnet_accuracy_std_over_seeds'])} "
-            f"| {r['accuracy_difference']:+.3f} | {r['csp_lda_macro_f1']:.3f} "
-            f"| {_pm(r['eegnet_macro_f1'], r['eegnet_macro_f1_std_over_seeds'])} "
-            f"| {r['macro_f1_difference']:+.3f} |"
-        )
-    csp, eeg = across["csp_lda"], across["eegnet"]
+        keys = [_pair_key(first, second) for first, second in PAIRS]
+        cells = [f"{r[f'accuracy_difference_{key}']:+.3f}" for key in keys]
+        cells += [f"{r[f'macro_f1_difference_{key}']:+.3f}" for key in keys]
+        lines.append(f"| {r['subject']:02d} | " + " | ".join(cells) + " |")
+
     lines += [
         "",
         "## Across subjects",
         "",
         f"Mean ± std over {across['n_subjects']} subjects (ddof {across['std_ddof']}).",
         "",
-        "| Metric | CSP + LDA | EEGNet | Mean difference (EEGNet - CSP + LDA) |",
-        "|---|---|---|---|",
-        f"| Accuracy | {_pm(csp['accuracy_mean'], csp['accuracy_std'])} "
-        f"| {_pm(eeg['accuracy_mean'], eeg['accuracy_std'])} | {across['accuracy_difference_mean']:+.3f} |",
-        f"| Macro-F1 | {_pm(csp['macro_f1_mean'], csp['macro_f1_std'])} "
-        f"| {_pm(eeg['macro_f1_mean'], eeg['macro_f1_std'])} | {across['macro_f1_difference_mean']:+.3f} |",
-        "",
-        f"| Subjects by accuracy (tie: difference within {across['tie_tolerance']:g}) | Count |",
-        "|---|---|",
-        f"| EEGNet higher | {across['n_subjects_eegnet_higher']} |",
-        f"| CSP + LDA higher | {across['n_subjects_csp_lda_higher']} |",
-        f"| Tied | {across['n_subjects_tied']} |",
+        "| Metric | " + " | ".join(names) + " |",
+        "|---|" + "---|" * len(MODELS),
+        "| Accuracy | "
+        + " | ".join(_pm(across[model]["accuracy_mean"], across[model]["accuracy_std"]) for model in MODELS)
+        + " |",
+        "| Macro-F1 | "
+        + " | ".join(_pm(across[model]["macro_f1_mean"], across[model]["macro_f1_std"]) for model in MODELS)
+        + " |",
         "",
         "| EEGNet seed | Mean accuracy over subjects |",
         "|---|---|",
@@ -484,30 +518,39 @@ def write_markdown(record: dict, path: Path, figure_names: dict) -> None:
     lines += [f"| {seed} | {value:.3f} |" for seed, value in across["eegnet_accuracy_mean_per_seed"].items()]
     lines += [
         "",
-        "## Test",
+        "## Pairwise tests",
         "",
         "| Item | Value |",
         "|---|---|",
-        f"| Test | {test['name']}, {test['alternative']} |",
-        f"| Pairs | {test['pairs']} |",
-        f"| n | {test['n']} |",
-        f"| Statistic | {test['statistic']:.3f} |",
-        f"| p-value | {test['p_value']:.3g} |",
-        f"| Method | {test['method']} |",
-        f"| Zero method | {test['zero_method']} |",
-        f"| Zero differences | {test['n_zero_differences']} |",
-        f"| Tied absolute differences | {'yes' if test['tied_absolute_differences'] else 'no'} |",
-        f"| SciPy | {test['scipy_version']} |",
+        f"| Test | {tests['name']}, {tests['alternative']}, {tests['method']} |",
+        f"| Data | {tests['data']} |",
+        f"| Zero differences | dropped (zero method {tests['zero_method']}; "
+        f"tie: difference within {tests['tie_tolerance']:g}) |",
+        f"| Correction | {tests['correction']}, over {len(tests['pairs'])} tests |",
+        f"| SciPy | {tests['scipy_version']} |",
+        "",
+        "| Pair (first vs second) | Mean accuracy difference (first - second) | First higher | Tied | First lower "
+        "| Statistic | Non-zero pairs | p (raw) | p (Holm) |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for pair in tests["pairs"]:
+        lines.append(
+            f"| {MODEL_NAMES[pair['first']]} vs {MODEL_NAMES[pair['second']]} "
+            f"| {pair['accuracy_difference_mean']:+.3f} | {pair['n_subjects_first_higher']} "
+            f"| {pair['n_subjects_tied']} | {pair['n_subjects_first_lower']} | {pair['statistic']:.3f} "
+            f"| {pair['n_nonzero_pairs']} | {pair['p_value']:.3g} | {pair['p_value_holm']:.3g} |"
+        )
+    lines += [
         "",
         "## Per-class F1",
         "",
         "Mean over subjects; EEGNet averaged over seeds first.",
         "",
-        "| Class | CSP + LDA | EEGNet |",
-        "|---|---|---|",
+        "| Class | " + " | ".join(names) + " |",
+        "|---|" + "---|" * len(MODELS),
     ]
     for c in record["pooled_confusion_matrices"]["labels"]:
-        lines.append(f"| {c} | {record['per_class_f1']['csp_lda'][c]:.3f} | {record['per_class_f1']['eegnet'][c]:.3f} |")
+        lines.append(f"| {c} | " + " | ".join(f"{record['per_class_f1'][model][c]:.3f}" for model in MODELS) + " |")
     lines += [
         "",
         "## Figures",
@@ -524,8 +567,8 @@ def write_markdown(record: dict, path: Path, figure_names: dict) -> None:
 
 def print_console(results: dict) -> None:
     print(
-        f"{'Subject':<8}{'CSP+LDA acc':>12}{'EEGNet acc':>20}{'diff':>9}"
-        f"{'CSP+LDA F1':>12}{'EEGNet F1':>20}{'diff':>9}",
+        f"{'Subject':<8}{'CSP+LDA acc':>12}{'TS+LR acc':>12}{'EEGNet acc':>20}"
+        f"{'CSP+LDA F1':>12}{'TS+LR F1':>12}{'EEGNet F1':>20}",
         flush=True,
     )
     for r in results["per_subject"]:
@@ -533,35 +576,44 @@ def print_console(results: dict) -> None:
         eeg_f1 = f"{r['eegnet_macro_f1']:.3f} +/- {r['eegnet_macro_f1_std_over_seeds']:.3f}"
         subject = f"{r['subject']:02d}"
         print(
-            f"{subject:<8}{r['csp_lda_accuracy']:>12.3f}{eeg_acc:>20}{r['accuracy_difference']:>+9.3f}"
-            f"{r['csp_lda_macro_f1']:>12.3f}{eeg_f1:>20}{r['macro_f1_difference']:>+9.3f}",
+            f"{subject:<8}{r['csp_lda_accuracy']:>12.3f}{r['tangent_space_accuracy']:>12.3f}{eeg_acc:>20}"
+            f"{r['csp_lda_macro_f1']:>12.3f}{r['tangent_space_macro_f1']:>12.3f}{eeg_f1:>20}",
             flush=True,
         )
     a = results["across_subjects"]
-    csp, eeg = a["csp_lda"], a["eegnet"]
     print(
-        f"Across {a['n_subjects']} subjects: accuracy CSP+LDA {csp['accuracy_mean']:.3f} +/- {csp['accuracy_std']:.3f}, "
-        f"EEGNet {eeg['accuracy_mean']:.3f} +/- {eeg['accuracy_std']:.3f}, mean diff {a['accuracy_difference_mean']:+.3f}; "
-        f"macro-F1 CSP+LDA {csp['macro_f1_mean']:.3f}, EEGNet {eeg['macro_f1_mean']:.3f}, "
-        f"mean diff {a['macro_f1_difference_mean']:+.3f}; subjects EEGNet higher {a['n_subjects_eegnet_higher']}, "
-        f"CSP+LDA higher {a['n_subjects_csp_lda_higher']}, tied {a['n_subjects_tied']}",
+        f"Across {a['n_subjects']} subjects: accuracy "
+        + ", ".join(
+            f"{MODEL_NAMES[model]} {a[model]['accuracy_mean']:.3f} +/- {a[model]['accuracy_std']:.3f}" for model in MODELS
+        )
+        + "; macro-F1 "
+        + ", ".join(f"{MODEL_NAMES[model]} {a[model]['macro_f1_mean']:.3f}" for model in MODELS),
         flush=True,
     )
-    t = results["test"]
-    print(
-        f"Wilcoxon signed-rank ({t['alternative']}, n={t['n']}, method={t['method']}, zero_method={t['zero_method']}): "
-        f"statistic={t['statistic']:.3f}, p={t['p_value']:.3g}",
-        flush=True,
-    )
+    t = results["tests"]
+    for pair in t["pairs"]:
+        print(
+            f"Wilcoxon signed-rank ({t['alternative']}, {t['method']}, zero_method={t['zero_method']}) "
+            f"{MODEL_NAMES[pair['first']]} vs {MODEL_NAMES[pair['second']]}: "
+            f"mean diff {pair['accuracy_difference_mean']:+.3f}, higher/tied/lower "
+            f"{pair['n_subjects_first_higher']}/{pair['n_subjects_tied']}/{pair['n_subjects_first_lower']}, "
+            f"statistic={pair['statistic']:.3f}, non-zero pairs={pair['n_nonzero_pairs']}, "
+            f"p={pair['p_value']:.3g}, Holm p={pair['p_value_holm']:.3g}",
+            flush=True,
+        )
 
 
 def main() -> int:
     args = parse_args()
-    csp_dir, eeg_dir, output_dir = Path(args.csp_dir), Path(args.eegnet_dir), Path(args.output_dir)
+    dirs = {
+        "csp_lda": Path(args.csp_dir),
+        "tangent_space": Path(args.tangent_space_dir),
+        "eegnet": Path(args.eegnet_dir),
+    }
+    output_dir = Path(args.output_dir)
 
-    csp_summary = _load_json(csp_dir / "summary.json")
-    eeg_summary = _load_json(eeg_dir / "summary.json")
-    protocol, differences = check_protocol(csp_summary, eeg_summary)
+    summaries = {model: _load_json(dirs[model] / "summary.json") for model in MODELS}
+    protocol, differences = check_protocol(summaries)
     if differences:
         print("Protocol check failed:", file=sys.stderr, flush=True)
         for line in differences:
@@ -569,9 +621,9 @@ def main() -> int:
         return 1
 
     style = load_style(Path(args.style))
-    inputs = load_inputs(csp_dir, eeg_dir, csp_summary, eeg_summary)
+    inputs = load_inputs(dirs, summaries)
     results = compute(inputs)
-    preprocessing = csp_summary["preprocessing"]
+    preprocessing = summaries["csp_lda"]["preprocessing"]
     test_session = str(preprocessing["test_session"])
 
     print_console(results)
@@ -584,13 +636,13 @@ def main() -> int:
     record = {
         "dataset": preprocessing["dataset"],
         "models": MODEL_NAMES,
-        "inputs": {"csp_lda": _rel(csp_dir), "eegnet": _rel(eeg_dir)},
+        "inputs": {model: _rel(dirs[model]) for model in MODELS},
         "eegnet_seeds": inputs["seeds"],
         "protocol_check": protocol,
         "preprocessing": preprocessing,
         "per_subject": results["per_subject"],
         "across_subjects": results["across_subjects"],
-        "test": results["test"],
+        "tests": results["tests"],
         "per_class_f1": results["per_class_f1"],
         "pooled_confusion_matrices": results["pooled"],
     }

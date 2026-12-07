@@ -24,7 +24,7 @@ from .evaluation import (
     save_predictions_csv,
     save_subject_scores_csv,
 )
-from .models import build_csp_lda, build_eegnet, eegnet_effective_f2
+from .models import build_csp_lda, build_eegnet, build_tangent_space_lr, eegnet_effective_f2
 from .preprocessing import (
     configure_dataset_cache,
     load_subject,
@@ -48,6 +48,7 @@ __all__ = [
     "split_by_session_last_run_val",
     "summarize_subject",
     "build_csp_lda",
+    "build_tangent_space_lr",
     "build_eegnet",
     "eegnet_effective_f2",
     "compute_metrics",

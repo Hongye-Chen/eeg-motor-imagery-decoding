@@ -2,10 +2,12 @@
   "dataset": "BNCI2014_001",
   "models": {
     "csp_lda": "CSP + LDA",
+    "tangent_space": "Tangent space",
     "eegnet": "EEGNet"
   },
   "inputs": {
     "csp_lda": "results/csp_lda",
+    "tangent_space": "results/tangent_space",
     "eegnet": "results/eegnet"
   },
   "eegnet_seeds": [
@@ -28,6 +30,17 @@
       9
     ],
     "subjects_csp_lda": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "subjects_tangent_space": [
       1,
       2,
       3,
@@ -81,100 +94,154 @@
       "subject": 1,
       "csp_lda_accuracy": 0.7395833333333334,
       "csp_lda_macro_f1": 0.7404695079949482,
+      "tangent_space_accuracy": 0.8159722222222222,
+      "tangent_space_macro_f1": 0.8169448183704972,
       "eegnet_accuracy": 0.6608796296296297,
       "eegnet_accuracy_std_over_seeds": 0.03680118772126073,
       "eegnet_macro_f1": 0.6563018314340847,
       "eegnet_macro_f1_std_over_seeds": 0.03557053504319507,
-      "accuracy_difference": -0.07870370370370372,
-      "macro_f1_difference": -0.08416767656086344
+      "accuracy_difference_tangent_space_minus_csp_lda": 0.07638888888888884,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.076475310375549,
+      "accuracy_difference_tangent_space_minus_eegnet": 0.15509259259259256,
+      "macro_f1_difference_tangent_space_minus_eegnet": 0.16064298693641244,
+      "accuracy_difference_eegnet_minus_csp_lda": -0.07870370370370372,
+      "macro_f1_difference_eegnet_minus_csp_lda": -0.08416767656086344
     },
     {
       "subject": 2,
       "csp_lda_accuracy": 0.5277777777777778,
       "csp_lda_macro_f1": 0.4767364484874839,
+      "tangent_space_accuracy": 0.5625,
+      "tangent_space_macro_f1": 0.5330705024443682,
       "eegnet_accuracy": 0.2916666666666667,
       "eegnet_accuracy_std_over_seeds": 0.013888888888888895,
       "eegnet_macro_f1": 0.266548780629088,
       "eegnet_macro_f1_std_over_seeds": 0.011477973999620035,
-      "accuracy_difference": -0.2361111111111111,
-      "macro_f1_difference": -0.21018766785839593
+      "accuracy_difference_tangent_space_minus_csp_lda": 0.03472222222222221,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.056334053956884234,
+      "accuracy_difference_tangent_space_minus_eegnet": 0.2708333333333333,
+      "macro_f1_difference_tangent_space_minus_eegnet": 0.26652172181528017,
+      "accuracy_difference_eegnet_minus_csp_lda": -0.2361111111111111,
+      "macro_f1_difference_eegnet_minus_csp_lda": -0.21018766785839593
     },
     {
       "subject": 3,
       "csp_lda_accuracy": 0.7152777777777778,
       "csp_lda_macro_f1": 0.6954969388786565,
+      "tangent_space_accuracy": 0.8229166666666666,
+      "tangent_space_macro_f1": 0.81727845713398,
       "eegnet_accuracy": 0.8310185185185185,
       "eegnet_accuracy_std_over_seeds": 0.005303907054347067,
       "eegnet_macro_f1": 0.8268436322177873,
       "eegnet_macro_f1_std_over_seeds": 0.010818049881737906,
-      "accuracy_difference": 0.1157407407407407,
-      "macro_f1_difference": 0.13134669333913085
+      "accuracy_difference_tangent_space_minus_csp_lda": 0.10763888888888884,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.12178151825532346,
+      "accuracy_difference_tangent_space_minus_eegnet": -0.00810185185185186,
+      "macro_f1_difference_tangent_space_minus_eegnet": -0.009565175083807387,
+      "accuracy_difference_eegnet_minus_csp_lda": 0.1157407407407407,
+      "macro_f1_difference_eegnet_minus_csp_lda": 0.13134669333913085
     },
     {
       "subject": 4,
       "csp_lda_accuracy": 0.6388888888888888,
       "csp_lda_macro_f1": 0.6257885538762915,
+      "tangent_space_accuracy": 0.6423611111111112,
+      "tangent_space_macro_f1": 0.6335235144152341,
       "eegnet_accuracy": 0.4351851851851852,
       "eegnet_accuracy_std_over_seeds": 0.029530904680956194,
       "eegnet_macro_f1": 0.4252330381018048,
       "eegnet_macro_f1_std_over_seeds": 0.0328827386657444,
-      "accuracy_difference": -0.20370370370370366,
-      "macro_f1_difference": -0.20055551577448671
+      "accuracy_difference_tangent_space_minus_csp_lda": 0.003472222222222321,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.007734960538942626,
+      "accuracy_difference_tangent_space_minus_eegnet": 0.20717592592592599,
+      "macro_f1_difference_tangent_space_minus_eegnet": 0.20829047631342934,
+      "accuracy_difference_eegnet_minus_csp_lda": -0.20370370370370366,
+      "macro_f1_difference_eegnet_minus_csp_lda": -0.20055551577448671
     },
     {
       "subject": 5,
       "csp_lda_accuracy": 0.3229166666666667,
       "csp_lda_macro_f1": 0.24716131907308378,
+      "tangent_space_accuracy": 0.4895833333333333,
+      "tangent_space_macro_f1": 0.4870886903203596,
       "eegnet_accuracy": 0.3229166666666667,
       "eegnet_accuracy_std_over_seeds": 0.09362131085217197,
       "eegnet_macro_f1": 0.3125343884009373,
       "eegnet_macro_f1_std_over_seeds": 0.08353712014696077,
-      "accuracy_difference": 0.0,
-      "macro_f1_difference": 0.0653730693278535
+      "accuracy_difference_tangent_space_minus_csp_lda": 0.16666666666666663,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.23992737124727584,
+      "accuracy_difference_tangent_space_minus_eegnet": 0.16666666666666663,
+      "macro_f1_difference_tangent_space_minus_eegnet": 0.17455430191942234,
+      "accuracy_difference_eegnet_minus_csp_lda": 0.0,
+      "macro_f1_difference_eegnet_minus_csp_lda": 0.0653730693278535
     },
     {
       "subject": 6,
       "csp_lda_accuracy": 0.4861111111111111,
       "csp_lda_macro_f1": 0.4759647527771702,
+      "tangent_space_accuracy": 0.5590277777777778,
+      "tangent_space_macro_f1": 0.5530563021040318,
       "eegnet_accuracy": 0.39236111111111116,
       "eegnet_accuracy_std_over_seeds": 0.021684020827772203,
       "eegnet_macro_f1": 0.38949014261481,
       "eegnet_macro_f1_std_over_seeds": 0.022448272845928853,
-      "accuracy_difference": -0.09374999999999994,
-      "macro_f1_difference": -0.08647461016236019
+      "accuracy_difference_tangent_space_minus_csp_lda": 0.07291666666666669,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.07709154932686157,
+      "accuracy_difference_tangent_space_minus_eegnet": 0.16666666666666663,
+      "macro_f1_difference_tangent_space_minus_eegnet": 0.16356615948922176,
+      "accuracy_difference_eegnet_minus_csp_lda": -0.09374999999999994,
+      "macro_f1_difference_eegnet_minus_csp_lda": -0.08647461016236019
     },
     {
       "subject": 7,
       "csp_lda_accuracy": 0.5451388888888888,
       "csp_lda_macro_f1": 0.4679098729108775,
+      "tangent_space_accuracy": 0.6840277777777778,
+      "tangent_space_macro_f1": 0.6488203552719682,
       "eegnet_accuracy": 0.5335648148148149,
       "eegnet_accuracy_std_over_seeds": 0.08071205264634788,
       "eegnet_macro_f1": 0.5290908708582556,
       "eegnet_macro_f1_std_over_seeds": 0.08176859770958102,
-      "accuracy_difference": -0.011574074074073959,
-      "macro_f1_difference": 0.06118099794737808
+      "accuracy_difference_tangent_space_minus_csp_lda": 0.13888888888888895,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.18091048236109075,
+      "accuracy_difference_tangent_space_minus_eegnet": 0.1504629629629629,
+      "macro_f1_difference_tangent_space_minus_eegnet": 0.11972948441371267,
+      "accuracy_difference_eegnet_minus_csp_lda": -0.011574074074073959,
+      "macro_f1_difference_eegnet_minus_csp_lda": 0.06118099794737808
     },
     {
       "subject": 8,
       "csp_lda_accuracy": 0.7048611111111112,
       "csp_lda_macro_f1": 0.7013892359817924,
+      "tangent_space_accuracy": 0.6875,
+      "tangent_space_macro_f1": 0.6866636704905934,
       "eegnet_accuracy": 0.7071759259259259,
       "eegnet_accuracy_std_over_seeds": 0.01712806549415364,
       "eegnet_macro_f1": 0.703747156873694,
       "eegnet_macro_f1_std_over_seeds": 0.01710192365477916,
-      "accuracy_difference": 0.0023148148148147696,
-      "macro_f1_difference": 0.002357920891901677
+      "accuracy_difference_tangent_space_minus_csp_lda": -0.01736111111111116,
+      "macro_f1_difference_tangent_space_minus_csp_lda": -0.014725565491198966,
+      "accuracy_difference_tangent_space_minus_eegnet": -0.01967592592592593,
+      "macro_f1_difference_tangent_space_minus_eegnet": -0.017083486383100643,
+      "accuracy_difference_eegnet_minus_csp_lda": 0.0023148148148147696,
+      "macro_f1_difference_eegnet_minus_csp_lda": 0.002357920891901677
     },
     {
       "subject": 9,
       "csp_lda_accuracy": 0.7708333333333334,
       "csp_lda_macro_f1": 0.7453325240693076,
+      "tangent_space_accuracy": 0.7638888888888888,
+      "tangent_space_macro_f1": 0.7672369944279963,
       "eegnet_accuracy": 0.7384259259259259,
       "eegnet_accuracy_std_over_seeds": 0.03902711875020222,
       "eegnet_macro_f1": 0.7338101172864508,
       "eegnet_macro_f1_std_over_seeds": 0.04020159628614601,
-      "accuracy_difference": -0.03240740740740744,
-      "macro_f1_difference": -0.011522406782856764
+      "accuracy_difference_tangent_space_minus_csp_lda": -0.006944444444444531,
+      "macro_f1_difference_tangent_space_minus_csp_lda": 0.0219044703586887,
+      "accuracy_difference_tangent_space_minus_eegnet": 0.02546296296296291,
+      "macro_f1_difference_tangent_space_minus_eegnet": 0.033426877141545464,
+      "accuracy_difference_eegnet_minus_csp_lda": -0.03240740740740744,
+      "macro_f1_difference_eegnet_minus_csp_lda": -0.011522406782856764
     }
   ],
   "across_subjects": {
@@ -186,18 +253,18 @@
       "macro_f1_mean": 0.5751387948944013,
       "macro_f1_std": 0.1687737330318112
     },
+    "tangent_space": {
+      "accuracy_mean": 0.6697530864197532,
+      "accuracy_std": 0.11789516837498464,
+      "macro_f1_mean": 0.660409256108781,
+      "macro_f1_std": 0.12239779798080236
+    },
     "eegnet": {
       "accuracy_mean": 0.5459104938271605,
       "accuracy_std": 0.1961916513304867,
       "macro_f1_mean": 0.5381777731574346,
       "macro_f1_std": 0.20081423297953985
     },
-    "accuracy_difference_mean": -0.05979938271604938,
-    "macro_f1_difference_mean": -0.03696102173696655,
-    "n_subjects_eegnet_higher": 2,
-    "n_subjects_csp_lda_higher": 6,
-    "n_subjects_tied": 1,
-    "tie_tolerance": 1e-09,
     "eegnet_seed_std_ddof": 1,
     "eegnet_accuracy_mean_per_seed": {
       "42": 0.544753086419753,
@@ -205,18 +272,56 @@
       "44": 0.5570987654320987
     }
   },
-  "test": {
+  "tests": {
     "name": "Wilcoxon signed-rank",
-    "pairs": "per-subject test accuracy (EEGNet seed mean, CSP+LDA)",
+    "data": "per-subject test accuracy (EEGNet: mean over seeds)",
     "alternative": "two-sided",
-    "n": 9,
-    "statistic": 7.0,
-    "p_value": 0.1484375,
-    "method": "permutation (all sign assignments)",
+    "method": "exact",
     "zero_method": "wilcox",
-    "n_zero_differences": 1,
-    "tied_absolute_differences": false,
-    "scipy_version": "1.17.1"
+    "tie_tolerance": 1e-09,
+    "correction": "Holm",
+    "scipy_version": "1.17.1",
+    "pairs": [
+      {
+        "first": "tangent_space",
+        "second": "csp_lda",
+        "accuracy_difference_mean": 0.06404320987654319,
+        "macro_f1_difference_mean": 0.0852704612143797,
+        "n_subjects_first_higher": 7,
+        "n_subjects_tied": 0,
+        "n_subjects_first_lower": 2,
+        "statistic": 5.0,
+        "n_nonzero_pairs": 9,
+        "p_value": 0.0390625,
+        "p_value_holm": 0.078125
+      },
+      {
+        "first": "tangent_space",
+        "second": "eegnet",
+        "accuracy_difference_mean": 0.12384259259259256,
+        "macro_f1_difference_mean": 0.12223148295134623,
+        "n_subjects_first_higher": 7,
+        "n_subjects_tied": 0,
+        "n_subjects_first_lower": 2,
+        "statistic": 3.0,
+        "n_nonzero_pairs": 9,
+        "p_value": 0.01953125,
+        "p_value_holm": 0.05859375
+      },
+      {
+        "first": "eegnet",
+        "second": "csp_lda",
+        "accuracy_difference_mean": -0.05979938271604938,
+        "macro_f1_difference_mean": -0.03696102173696655,
+        "n_subjects_first_higher": 2,
+        "n_subjects_tied": 1,
+        "n_subjects_first_lower": 6,
+        "statistic": 7.0,
+        "n_nonzero_pairs": 8,
+        "p_value": 0.1484375,
+        "p_value_holm": 0.1484375
+      }
+    ]
   },
   "per_class_f1": {
     "csp_lda": {
@@ -224,6 +329,12 @@
       "right_hand": 0.6057594501611315,
       "feet": 0.5936036450285485,
       "tongue": 0.6009171203138883
+    },
+    "tangent_space": {
+      "left_hand": 0.6130422283284775,
+      "right_hand": 0.6669694968203724,
+      "feet": 0.667944495236911,
+      "tongue": 0.6936808040493627
     },
     "eegnet": {
       "left_hand": 0.5754087695412442,
@@ -263,6 +374,32 @@
         39,
         139,
         442
+      ]
+    ],
+    "tangent_space": [
+      [
+        377,
+        113,
+        104,
+        54
+      ],
+      [
+        95,
+        430,
+        91,
+        32
+      ],
+      [
+        38,
+        32,
+        484,
+        94
+      ],
+      [
+        48,
+        33,
+        122,
+        445
       ]
     ],
     "eegnet": [

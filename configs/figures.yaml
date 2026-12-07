@@ -19,7 +19,8 @@ plot_eegnet:
 compare_models:
   model_colors:
     csp_lda: "#005F73"
-    eegnet: "#ee9b00"
+    tangent_space: "#ee9b00"
+    eegnet: "#9b2226"
   sizes:
     accuracy_comparison: [9, 4.5]
     confusion_comparison: [10, 4.5]

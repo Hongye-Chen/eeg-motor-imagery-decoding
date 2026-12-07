@@ -1,0 +1,118 @@
+{
+  "experiment": "tangent_space",
+  "dataset": "BNCI2014_001",
+  "model": "TangentSpace+LR",
+  "model_hyperparams": {
+    "covariance_estimator": "oas",
+    "tangent_space_metric": "riemann",
+    "logreg_C": 1.0,
+    "logreg_max_iter": 1000,
+    "logreg_solver": "lbfgs"
+  },
+  "preprocessing_config_path": "configs/preprocessing.yaml",
+  "preprocessing": {
+    "dataset": "BNCI2014_001",
+    "n_classes": 4,
+    "expected_eeg_channels": 22,
+    "sfreq": 250,
+    "resample": null,
+    "fmin": 8.0,
+    "fmax": 32.0,
+    "tmin": 2.0,
+    "tmax": 6.0,
+    "train_session": "0train",
+    "test_session": "1test",
+    "random_seed": 42,
+    "label_map": {
+      "left_hand": 0,
+      "right_hand": 1,
+      "feet": 2,
+      "tongue": 3
+    },
+    "classes_in_code_order": [
+      "left_hand",
+      "right_hand",
+      "feet",
+      "tongue"
+    ]
+  },
+  "session_split": {
+    "train": "0train",
+    "test": "1test"
+  },
+  "random_seed": 42,
+  "label_map": {
+    "left_hand": 0,
+    "right_hand": 1,
+    "feet": 2,
+    "tongue": 3
+  },
+  "cache_dir": "data/MNE-bnci-data",
+  "subjects": [
+    {
+      "subject": 1,
+      "accuracy": 0.8159722222222222,
+      "macro_f1": 0.8169448183704972,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 2,
+      "accuracy": 0.5625,
+      "macro_f1": 0.5330705024443682,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 3,
+      "accuracy": 0.8229166666666666,
+      "macro_f1": 0.81727845713398,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 4,
+      "accuracy": 0.6423611111111112,
+      "macro_f1": 0.6335235144152341,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 5,
+      "accuracy": 0.4895833333333333,
+      "macro_f1": 0.4870886903203596,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 6,
+      "accuracy": 0.5590277777777778,
+      "macro_f1": 0.5530563021040318,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 7,
+      "accuracy": 0.6840277777777778,
+      "macro_f1": 0.6488203552719682,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 8,
+      "accuracy": 0.6875,
+      "macro_f1": 0.6866636704905934,
+      "chance_level": 0.25
+    },
+    {
+      "subject": 9,
+      "accuracy": 0.7638888888888888,
+      "macro_f1": 0.7672369944279963,
+      "chance_level": 0.25
+    }
+  ],
+  "aggregate": {
+    "n_subjects": 9,
+    "accuracy_mean": 0.6697530864197532,
+    "accuracy_std": 0.11789516837498464,
+    "macro_f1_mean": 0.660409256108781,
+    "macro_f1_std": 0.12239779798080236,
+    "std_ddof": 1
+  },
+  "files": {
+    "subject_scores_csv": "subject_scores.csv"
+  }
+}

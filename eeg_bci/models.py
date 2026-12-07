@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Optional, Union
 
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
 
@@ -44,6 +45,30 @@ def build_csp_lda(
     )
     lda = LinearDiscriminantAnalysis(solver="svd")
     return Pipeline([("csp", csp), ("lda", lda)])
+
+
+def build_tangent_space_lr() -> Pipeline:
+    """Build the Riemannian tangent-space + logistic-regression pipeline.
+
+    Returns
+    -------
+    sklearn.pipeline.Pipeline
+        ``covariances -> tangent_space -> logreg``: OAS covariance per trial,
+        projection to the tangent space at the training set's Riemannian mean,
+        and logistic regression (``C=1.0``, ``max_iter=1000``, other arguments
+        at scikit-learn defaults). Fit on training data only; ``predict`` on
+        the test set.
+    """
+    from pyriemann.estimation import Covariances
+    from pyriemann.tangentspace import TangentSpace
+
+    return Pipeline(
+        [
+            ("covariances", Covariances(estimator="oas")),
+            ("tangent_space", TangentSpace(metric="riemann")),
+            ("logreg", LogisticRegression(C=1.0, max_iter=1000)),
+        ]
+    )
 
 
 def eegnet_effective_f2(f1: int, d: int, f2: Optional[int]) -> int:
