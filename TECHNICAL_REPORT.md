@@ -19,7 +19,9 @@ accuracies gave p = 0.039 against CSP + LDA and p = 0.020 against EEGNet, or
 0.078 and 0.059 after Holm correction for three tests; EEGNet against
 CSP + LDA gave p = 0.148. Most of EEGNet's shortfall comes from subjects 2, 4,
 and 6, where it fit the training trials well but did much worse on a held-out
-run of the same session.
+run of the same session. Band-power maps show the expected mu drop over the
+hemisphere opposite the imagined hand, and the three subjects every model
+decodes worst show little or no such drop.
 
 ## 1. Goal
 
@@ -28,8 +30,9 @@ a single average accuracy hides most of what matters. The goal was a benchmark
 that trains on one session, tests on the other, and reports every subject
 separately. Within that setup, the project compares two classical pipelines,
 CSP + LDA and a Riemannian tangent-space classifier, with a compact
-convolutional network (EEGNet), and looks at which classes each model confuses
-and how EEGNet behaves during training.
+convolutional network (EEGNet), and looks at which classes each model
+confuses, how EEGNet behaves during training, and how the mu and beta rhythms
+change during imagery.
 
 ## 2. Dataset
 
@@ -246,6 +249,43 @@ predicting a single class for everything.
 
 ![EEGNet confusion matrices per subject, summed over seeds](results/eegnet/figures/confusion_matrices.png)
 
+### 5.6 Mu and Beta Power During Imagery
+
+Motor imagery changes the power of the mu (8-12 Hz) and beta (13-30 Hz)
+rhythms over the sensorimotor cortex. A drop in power is called event-related
+desynchronization (ERD), and a rise event-related synchronization (ERS) [7].
+To see these changes here, both sessions of every subject were filtered at
+1-45 Hz (wider than the 8-32 Hz the models use), and power was computed with
+Morlet wavelets and averaged over the 72 trials of each class. Power is given
+as percent change from a baseline 1.5 to 0.5 s before the cue, averaged from
+0.5 to 4 s after the cue.
+
+![Mu and beta power change from baseline, averaged over subjects and sessions](results/erd/figures/scalp_maps.png)
+
+During hand imagery, mu power drops most just behind C3 and C4, on the side
+opposite the hand: -13.5% at CP4 against -6.8% at CP3 for the left hand, and
+-9.7% at CP3 against -5.2% at CP4 for the right hand. Beta power drops by
+6-10% at C3 and C4 for both hands. Feet and tongue imagery do the opposite in
+the mu band: power over the hand areas rises (+13.1% and +24.1% at C3), as
+Pfurtscheller et al. reported for these tasks [8]. The feet and tongue mu maps
+look alike, a rise almost everywhere that is larger for tongue, which fits
+feet and tongue being the pair the models confuse most (Section 5.4).
+
+![Mu power drop during hand imagery against test accuracy, one point per subject and model](results/erd/figures/erd_vs_accuracy.png)
+
+The averages hide large differences between subjects. For each subject, the
+hand-imagery mu drop is taken on the side opposite the hand (C4 for left hand,
+C3 for right hand) and averaged over both hands and both sessions. It goes
+from a 39.8% drop for subject 3 to a 25.4% rise for subject 2. The four
+subjects all three models decode best are 1, 3, 8, and 9, and the three they
+decode worst are 2, 5, and 6. Subjects 1, 3, and 9 have drops of 10-40%,
+while subjects 2, 5, and 6 have almost none (1.4% for subject 5) or a rise
+(subjects 2 and 6). Subject 8 doesn't fit: its mu power falls at C4 for both
+hands and rises at C3 during right-hand imagery, so its number comes out near
+zero (a 3.6% rise) even though all three models reach 0.69-0.71 on it. A clear
+mu drop goes with good decoding here, but it isn't the only pattern the models
+can use.
+
 ## 6. Interpretation
 
 Tangent space is the strongest of the three models here. It is ahead of
@@ -297,6 +337,8 @@ subjects) are much larger than differences between EEGNet seeds (mostly under
   confidence intervals.
 - The EOG channels are left out, but there is no ICA or other artifact
   removal.
+- The per-subject mu drop uses fixed 8-12 Hz limits and only C3 and C4, so it
+  misses subject-specific frequencies and patterns like subject 8's.
 - Everything is offline: no streaming, latency measurements, calibration
   session, user feedback, or clinical testing.
 - GPU results can vary slightly across hardware and library versions, even
@@ -327,13 +369,17 @@ python scripts/run_tangent_space.py --subjects 1 2 3 4 5 6 7 8 9
 python scripts/run_eegnet.py --subjects 1 2 3 4 5 6 7 8 9
 python scripts/plot_eegnet.py
 python scripts/compare_models.py
+python scripts/analyze_erd.py --subjects 1 2 3 4 5 6 7 8 9
+python scripts/plot_erd.py
 ```
 
 `run_eegnet.py` trains every subject with seeds 42, 43, and 44 (27 runs) and
 only writes numbers. `plot_eegnet.py` draws the EEGNet figures into
 `results/eegnet/figures/`, and `compare_models.py` writes the three-model
-comparison to `results/comparison/`. Colors, figure sizes, and resolution are
-set in [`configs/figures.yaml`](configs/figures.yaml).
+comparison to `results/comparison/`. `analyze_erd.py` writes the band-power
+changes to `results/erd/`, and `plot_erd.py` draws the ERD figures from them
+into `results/erd/figures/`. Colors, figure sizes, and resolution are set in
+[`configs/figures.yaml`](configs/figures.yaml).
 
 The first data command downloads the dataset through MOABB/MNE into `data/`.
 Raw EEG, cached arrays, and model weights are not in Git; the summaries,
@@ -345,6 +391,8 @@ checked without retraining. The main machine-readable files are:
 - [`results/tangent_space/summary.json`](results/tangent_space/summary.json)
 - [`results/eegnet/summary.json`](results/eegnet/summary.json)
 - [`results/comparison/model_comparison.json`](results/comparison/model_comparison.json)
+- [`results/erd/band_erd.csv`](results/erd/band_erd.csv)
+- [`results/erd/subject_erd.csv`](results/erd/subject_erd.csv)
 
 ## 9. Conclusion
 
@@ -379,3 +427,11 @@ its 240 training trials. Looking only at the averages would miss most of this.
 6. Chevallier, S. et al. "The largest EEG-based BCI reproducibility study for
    open science: the MOABB benchmark." arXiv:2404.15319 (2024).
    https://arxiv.org/abs/2404.15319
+7. Pfurtscheller, G. and Lopes da Silva, F. H. "Event-related EEG/MEG
+   synchronization and desynchronization: basic principles." *Clinical
+   Neurophysiology* 110(11), 1842-1857 (1999).
+   https://doi.org/10.1016/S1388-2457(99)00141-8
+8. Pfurtscheller, G., Brunner, C., Schlögl, A., and Lopes da Silva, F. H. "Mu
+   rhythm (de)synchronization and EEG single-trial classification of different
+   motor imagery tasks." *NeuroImage* 31(1), 153-159 (2006).
+   https://doi.org/10.1016/j.neuroimage.2005.12.003

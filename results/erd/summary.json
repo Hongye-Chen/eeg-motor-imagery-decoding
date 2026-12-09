@@ -1,0 +1,231 @@
+{
+  "experiment": "erd",
+  "dataset": "BNCI2014_001",
+  "preprocessing_config_path": "configs/preprocessing.yaml",
+  "cache_dir": "data/MNE-bnci-data",
+  "settings": {
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "sessions": [
+      "0train",
+      "1test"
+    ],
+    "n_eeg_channels": 22,
+    "event_id": {
+      "left_hand": 1,
+      "right_hand": 2,
+      "feet": 3,
+      "tongue": 4
+    },
+    "time_reference": "trial start",
+    "cue_time_s": 2.0,
+    "dataset_interval_s": [
+      2.0,
+      6.0
+    ],
+    "filter": {
+      "l_freq_hz": 1.0,
+      "h_freq_hz": 45.0,
+      "method": "fir",
+      "phase": "zero",
+      "fir_design": "firwin",
+      "applied_to": "each continuous run, before epoching"
+    },
+    "epochs": {
+      "window_s": [
+        -0.5,
+        6.5
+      ],
+      "event": "trial start",
+      "baseline": null
+    },
+    "time_frequency": {
+      "method": "morlet",
+      "fmin_hz": 4.0,
+      "fmax_hz": 40.0,
+      "fstep_hz": 1.0,
+      "n_cycles": "freqs / 2",
+      "zero_mean": true,
+      "power": "averaged over trials per subject, session and class",
+      "decim": 10,
+      "crop_s": [
+        0.0,
+        6.0
+      ]
+    },
+    "baseline": {
+      "window_s": [
+        0.5,
+        1.5
+      ],
+      "mode": "percent",
+      "formula": "(power / baseline - 1) * 100"
+    },
+    "bands_hz": {
+      "mu": [
+        8.0,
+        12.0
+      ],
+      "beta": [
+        13.0,
+        30.0
+      ]
+    },
+    "averaging_window_s": [
+      2.5,
+      6.0
+    ]
+  },
+  "trial_counts": [
+    {
+      "subject": 1,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 2,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 3,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 4,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 5,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 6,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 7,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 8,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    },
+    {
+      "subject": 9,
+      "0train": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      },
+      "1test": {
+        "left_hand": 72,
+        "right_hand": 72,
+        "feet": 72,
+        "tongue": 72
+      }
+    }
+  ],
+  "files": {
+    "tf_grand_average_json": "tf_grand_average.json",
+    "band_erd_csv": "band_erd.csv",
+    "subject_erd_csv": "subject_erd.csv",
+    "summary_md": "summary.md"
+  }
+}

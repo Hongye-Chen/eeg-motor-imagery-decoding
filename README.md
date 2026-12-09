@@ -46,6 +46,12 @@ A few things the per-subject results show:
   of feet trials as tongue; tangent space does so for 15%. EEGNet recognizes
   only 42% of feet trials, against 67% for CSP + LDA and 75% for tangent
   space.
+- During hand imagery, mu (8-12 Hz) power drops over the hemisphere opposite
+  the hand, while feet and tongue imagery raise it. The three subjects every
+  model decodes worst (2, 5, and 6) show little or no drop, though subject 8
+  is decoded well without one.
+
+![Mu and beta power change from baseline, averaged over subjects and sessions](results/erd/figures/scalp_maps.png)
 
 ## How It Works
 
@@ -65,6 +71,9 @@ after the cue, no resampling, and no EOG channels.
   standardized with a running mean and variance before the trials are cut
   out. Every subject is trained with seeds 42, 43, and 44, and the reported
   score is the mean.
+
+The mu and beta analysis uses a wider 1-45 Hz band-pass and Morlet wavelets,
+and gives power as percent change from a baseline before the cue.
 
 ## Setup
 
@@ -92,6 +101,8 @@ python scripts/run_tangent_space.py --subjects 1 2 3 4 5 6 7 8 9
 python scripts/run_eegnet.py --subjects 1 2 3 4 5 6 7 8 9
 python scripts/plot_eegnet.py
 python scripts/compare_models.py
+python scripts/analyze_erd.py --subjects 1 2 3 4 5 6 7 8 9
+python scripts/plot_erd.py
 ```
 
 `validate_dataset.py` checks the dataset structure and class balance, and on
@@ -101,7 +112,9 @@ the first run downloads the dataset through MOABB into `data/`.
 the models; EEGNet does 27 runs (9 subjects, 3 seeds).
 `analyze_cross_session.py` compares CSP + LDA's cross-validation accuracy
 within the training session with its test accuracy. `plot_eegnet.py` and
-`compare_models.py` make the figures and the three-model comparison. Colors,
+`compare_models.py` make the figures and the three-model comparison.
+`analyze_erd.py` computes the mu and beta power changes, and `plot_erd.py`
+draws them. Colors,
 figure sizes, and resolution are set in
 [`configs/figures.yaml`](configs/figures.yaml).
 
@@ -113,6 +126,7 @@ figure sizes, and resolution are set in
 - Tangent space: [`results/tangent_space/summary.md`](results/tangent_space/summary.md)
 - EEGNet: [`results/eegnet/summary.md`](results/eegnet/summary.md), with predictions and training logs for every subject and seed under `results/eegnet/subject_XX/seed_SS/` and figures in [`results/eegnet/figures/`](results/eegnet/figures/)
 - Comparison: [`results/comparison/model_comparison.md`](results/comparison/model_comparison.md)
+- Mu and beta power: [`results/erd/summary.md`](results/erd/summary.md), with figures in [`results/erd/figures/`](results/erd/figures/)
 
 ## Repository Layout
 

@@ -24,3 +24,15 @@ compare_models:
   sizes:
     accuracy_comparison: [9, 4.5]
     confusion_comparison: [10, 4.5]
+erd:  
+  dpi: 150
+  cmap: RdBu_r  # diverging, centred at 0
+  model_markers:  # matplotlib marker per model key
+    csp_lda: "o"
+    tangent_space: "s"
+    eegnet: "^"
+  sizes:
+    tf_maps: [12, 8.5]
+    scalp_maps: [11, 6]
+    erd_vs_accuracy: [8, 5.5]
+    session_similarity: [6.5, 5]
