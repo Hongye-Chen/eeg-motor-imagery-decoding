@@ -23,6 +23,7 @@ mne_data/
 *.mat
 
 # Cached arrays and model weights
+models/
 *.npy
 *.npz
 *.pkl
