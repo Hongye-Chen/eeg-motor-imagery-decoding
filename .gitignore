@@ -31,6 +31,9 @@ models/
 *.pth
 *.ckpt
 
+# Per-decision logs (rebuilt by scripts/simulate_realtime.py stream)
+results/realtime/offline_stream/**/decisions_1test.csv
+
 # Logs
 logs/
 *.log

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -17,6 +18,8 @@ EXPECTED_EOG_CHANNELS = 3
 VOLTS_MEDIAN_LIMIT = 1e-3
 VOLTS_TO_MICROVOLTS = 1e6
 EVENT_COLUMNS = ("trial", "run", "label", "start_sample", "cue_sample")
+# Expert artifact marks live in A0<s>T.mat (0train) and A0<s>E.mat (1test).
+EXPERT_MARK_FILES = {"0train": "T", "1test": "E"}
 
 # Windows. Times are seconds; a decision time tau is how long after the cue a window ends.
 WINDOW_LENGTHS_S = (0.5, 1.0, 1.5, 2.0, 3.0, 4.0)
@@ -156,6 +159,44 @@ def load_session_stream(
         run_starts=np.asarray(run_starts, dtype=np.int64),
         events=events,
     )
+
+
+def load_expert_marks(subject: int, session: str) -> np.ndarray:
+    """Expert artifact flags (0/1), one per trial, in the order of ``load_session_stream``'s events.
+
+    MOABB doesn't load these, so they are read from the dataset's ``.mat`` file:
+    the motor imagery runs (the ones with 48 trials), in file order, each sorted
+    by trial start. Set the data directory first with
+    :func:`eeg_bci.preprocessing.configure_dataset_cache`.
+    """
+    from moabb.datasets import BNCI2014_001
+    from scipy.io import loadmat
+
+    if session not in EXPERT_MARK_FILES:
+        raise ValueError(f"Unknown session {session!r} (expected one of {sorted(EXPERT_MARK_FILES)}).")
+    name = f"A{int(subject):02d}{EXPERT_MARK_FILES[session]}.mat"
+    path = next((Path(p) for p in BNCI2014_001().data_path(subject) if Path(p).name == name), None)
+    if path is None:
+        raise RuntimeError(f"Subject {subject}: no {name} among the dataset files.")
+
+    runs = np.atleast_1d(loadmat(path, struct_as_record=False, squeeze_me=True)["data"])
+    flags = []
+    for run in runs:
+        trial = np.atleast_1d(run.trial).astype(np.int64)
+        if trial.size != TRIALS_PER_RUN:
+            continue
+        y = np.atleast_1d(run.y).astype(np.int64)
+        artifacts = np.atleast_1d(run.artifacts).astype(np.int64)
+        counts = np.bincount(y - 1, minlength=len(LABEL_MAP))
+        if y.size != trial.size or artifacts.size != trial.size or not np.all(counts == TRIALS_PER_CLASS_PER_RUN):
+            raise RuntimeError(f"{name}: a motor imagery run has inconsistent trial, y or artifacts fields.")
+        flags.append(artifacts[np.argsort(trial, kind="stable")])
+    if len(flags) != EXPECTED_RUNS:
+        raise RuntimeError(f"{name}: {len(flags)} motor imagery runs (protocol {EXPECTED_RUNS}).")
+    marks = np.concatenate(flags)
+    if not np.all(np.isin(marks, (0, 1))):
+        raise RuntimeError(f"{name}: artifact flags other than 0/1.")
+    return marks
 
 
 @dataclass(frozen=True)
