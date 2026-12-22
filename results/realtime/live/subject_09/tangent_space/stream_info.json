@@ -1,0 +1,42 @@
+{
+  "subject": 9,
+  "model": "tangent_space",
+  "session": "1test",
+  "source_id": "bnci2014_001-s09-1test",
+  "calibration": "results/realtime/offline_stream/subject_09/tangent_space/calibration.json",
+  "chunk_size": 5,
+  "samples_expected": 580410,
+  "samples_received": 580410,
+  "counters": [
+    0,
+    580409
+  ],
+  "n_pulls": 116081,
+  "n_decisions": 23177,
+  "n_markers": 576,
+  "gaps": [],
+  "time_correction_s": {
+    "eeg": {
+      "start": 0.0,
+      "end": 0.0
+    },
+    "markers": {
+      "start": 0.0,
+      "end": 0.0
+    }
+  },
+  "match": {
+    "offline_file": "results/realtime/offline_stream/subject_09/tangent_space/decisions_1test.csv",
+    "counters": [
+      0,
+      580409
+    ],
+    "same_counters": true,
+    "n_live": 23177,
+    "n_offline": 23177,
+    "n_compared": 23177,
+    "n_identical": 23177,
+    "max_abs_prob_diff": 0.0,
+    "match": true
+  }
+}
