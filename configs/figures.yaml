@@ -1,5 +1,4 @@
 # Figure style for scripts/plot_eegnet.py and scripts/compare_models.py.
-# Sizes are [width, height] in inches; a PNG is width*dpi x height*dpi pixels.
 common:
   dpi: 150
   font_size: 10
@@ -36,3 +35,16 @@ erd:
     scalp_maps: [11, 6]
     erd_vs_accuracy: [8, 5.5]
     session_similarity: [6.5, 5]
+realtime:  # scripts/plot_realtime.py
+  dpi: 250
+  padding: 0.15 
+  spacing: 0.02
+  label_pad: 15  
+  window_colors: ["#c6dbef", "#9ecae1", "#6baed6", "#3182bd", "#08519c", "#08306b"]  # 0.5, 1, 1.5, 2, 3, 4 s
+  class_colors: ["#1b9e77", "#d95f02", "#7570b3", "#e7298a"]  # left hand, right hand, feet, tongue (p0-p3)
+  live_color: "#d62728"
+  sizes:
+    accuracy_steps: [10, 5.5]
+    accuracy_vs_time: [14, 5.5]
+    example_trial: [14, 7.5]
+    latency: [12, 5.5]
