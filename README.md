@@ -4,7 +4,9 @@ Four-class motor imagery decoding on BCI Competition IV-2a (`BNCI2014_001`),
 comparing CSP + LDA, a Riemannian tangent-space classifier, and EEGNet. Each
 subject gets their own models, trained on the first recording session and
 tested on the second, which was recorded on a different day. Results are
-reported for every subject, not just as an average.
+reported for every subject, not just as an average. The same decoders were
+also run in real time on a replayed live stream, deciding every 0.1 s from the
+last 1.5 s of signal.
 
 The general report, with methods, and all results, is in
 [`TECHNICAL_REPORT.md`](TECHNICAL_REPORT.md).
@@ -53,6 +55,43 @@ A few things the per-subject results show:
 
 ![Mu and beta power change from baseline, averaged over subjects and sessions](results/erd/figures/scalp_maps.png)
 
+## Real-Time Decoding
+
+Each test session was also replayed as a live stream over Lab Streaming Layer
+(LSL) at its original speed, with all three decoders running on it at once.
+Every 0.1 s, each decoder classifies the last 1.5 s of signal, using only
+samples that have already arrived. All settings were chosen on the training
+session.
+
+| Model | Live accuracy | Accuracy 2.65 s after the cue | Latency (median) |
+| --- | ---: | ---: | ---: |
+| CSP + LDA | 0.472 +/- 0.098 | 0.613 | 0.9 ms |
+| Tangent space | **0.496 +/- 0.094** | **0.660** | 1.4 ms |
+| EEGNet | 0.485 +/- 0.101 | 0.643 | 1.9 ms |
+
+Live accuracy is the mean over all decisions in the 4 s after the cue, so it
+includes the early decisions, which are at chance because most of their window
+is still before the cue. Accuracy is highest 2.65 s after the cue for all
+three decoders; that point is picked on the test session, so it is optimistic.
+EEGNet runs with seed 42.
+
+- The three decoders are much closer than offline (0.472-0.496), and tangent
+  space is still first.
+- All 27 live runs (9 subjects x 3 decoders) received every sample and gave
+  exactly the same decisions as an offline replay of the same recording.
+- A decision takes 1-2 ms, well inside the 0.1 s between decisions, and the
+  slowest took 96 ms. The delay a user would feel comes from the 1.5 s window
+  and the smoothing, not from the computation.
+
+![Live accuracy against time after the cue](results/realtime/figures/accuracy_vs_time.png)
+
+The next figure shows tangent space on three trials of subject 1. The top panel
+gives the smoothed class probabilities, and the bottom panel the class chosen
+at each decision, without and with smoothing. Smoothing removes most of the
+short switches.
+
+![Smoothed class probabilities and chosen class for three trials of subject 1, tangent space](results/realtime/figures/example_trial.png)
+
 ## How It Works
 
 The dataset has 9 subjects, each with two sessions of 288 trials (72 per
@@ -74,6 +113,14 @@ after the cue, no resampling, and no EOG channels.
 
 The mu and beta analysis uses a wider 1-45 Hz band-pass and Morlet wavelets,
 and gives power as percent change from a baseline before the cue.
+
+For the real-time part, the band-pass is a causal 8-32 Hz Butterworth filter,
+and the decoders are retrained on 1.5 s windows. Windows with large EEG or EOG
+amplitudes are skipped, channels that go flat or noisy are rebuilt from the
+other channels, and the class probabilities are smoothed over time. The window
+length, smoothing, and artifact thresholds were chosen on the training session.
+A sender replays each test recording over LSL, and three receivers, one per
+decoder, decode it in parallel.
 
 ## Setup
 
@@ -118,6 +165,24 @@ draws them. Colors,
 figure sizes, and resolution are set in
 [`configs/figures.yaml`](configs/figures.yaml).
 
+The real-time part:
+
+```powershell
+python scripts/simulate_realtime.py sweep --subjects 1 2 3 4 5 6 7 8 9
+python scripts/simulate_realtime.py stream --subjects 1 2 3 4 5 6 7 8 9
+foreach ($m in "csp_lda", "tangent_space", "eegnet") { Start-Process python -ArgumentList "scripts/run_realtime.py --subjects 1 2 3 4 5 6 7 8 9 --model $m" }
+python scripts/stream_recording.py --subjects 1 2 3 4 5 6 7 8 9
+python scripts/summarize_realtime.py
+python scripts/plot_realtime.py
+```
+
+`sweep` tries the window lengths, and `stream` runs the real-time pipeline
+offline and chooses the artifact thresholds and smoothing. The `foreach` line
+starts one receiver per decoder in its own window, and `stream_recording.py`
+then replays the recordings over LSL, starting 5 s after the first receiver
+connects. Use the same subject list in both. `summarize_realtime.py` writes
+the live summary, and `plot_realtime.py` draws the real-time figures.
+
 ## Outputs
 
 - Dataset checks: [`results/data_validation/summary.md`](results/data_validation/summary.md)
@@ -127,6 +192,7 @@ figure sizes, and resolution are set in
 - EEGNet: [`results/eegnet/summary.md`](results/eegnet/summary.md), with predictions and training logs for every subject and seed under `results/eegnet/subject_XX/seed_SS/` and figures in [`results/eegnet/figures/`](results/eegnet/figures/)
 - Comparison: [`results/comparison/model_comparison.md`](results/comparison/model_comparison.md)
 - Mu and beta power: [`results/erd/summary.md`](results/erd/summary.md), with figures in [`results/erd/figures/`](results/erd/figures/)
+- Real time: window lengths in [`results/realtime/window_sweep/summary.md`](results/realtime/window_sweep/summary.md), the offline replay with artifact and smoothing choices in [`results/realtime/offline_stream/summary.md`](results/realtime/offline_stream/summary.md), the live runs and timing in [`results/realtime/live/summary.md`](results/realtime/live/summary.md), and figures in [`results/realtime/figures/`](results/realtime/figures/)
 
 ## Repository Layout
 
@@ -135,7 +201,7 @@ figure sizes, and resolution are set in
 ├── TECHNICAL_REPORT.md   
 ├── requirements.txt
 ├── configs/              preprocessing and figure settings
-├── eeg_bci/              config, preprocessing, models, EEGNet training, metrics
+├── eeg_bci/              config, preprocessing, models, EEGNet training, metrics, real-time pipeline
 ├── scripts/              
 ├── results/              summaries, predictions, metrics, figures
 └── data/                 
